@@ -51,3 +51,4 @@ The processing parameters are in `config/preprocessing.json`; feature definition
 ## Automation
 
 `.github/workflows/data_pipeline.yml` runs every Monday at 06:00 UTC and can also be started manually. Add `FRED_API_KEY` and `ALPHA_VANTAGE_API_KEY` as GitHub Actions secrets. Generated datasets are uploaded as a workflow artifact rather than committed to the repository.
+zhang
