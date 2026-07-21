@@ -17,6 +17,7 @@ This project uses JPMorgan Chase stock data and U.S. macro/market indicators to 
 | --- | --- | --- | --- |
 | JPM nominal and adjusted OHLCV prices | efinance | No | Nominal spot for pricing; adjusted prices for return features |
 | JPM dividends | Alpha Vantage DIVIDENDS | Yes | Dividend adjustment and later feature engineering |
+| JPM news sentiment | Alpha Vantage NEWS_SENTIMENT | Yes | Company-specific daily sentiment features |
 | Treasury yields | FRED | Yes | Risk-free rate proxy and rate momentum features |
 | VIX | FRED | Yes | Market volatility proxy |
 
@@ -29,6 +30,7 @@ The Week 1 scripts generate the following files:
 | `data/raw/jpm_prices_2018_2024.csv` | JPM unadjusted daily OHLCV (`fqt=0`) |
 | `data/raw/jpm_prices_adjusted_2018_2024.csv` | JPM forward-adjusted daily OHLCV (`fqt=1`) |
 | `data/raw/jpm_dividends_2018_2024.csv` | JPM dividend payment dates and amounts |
+| `data/raw/jpm_news_sentiment_2018_2024.csv` | JPM news with Alpha Vantage relevance and ticker sentiment scores |
 | `data/raw/treasury_rates_2018_2024.csv` | 3-month, 1-year, and 10-year Treasury yields from FRED |
 | `data/raw/vix_2018_2024.csv` | Daily VIX close values from FRED |
 

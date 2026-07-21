@@ -43,6 +43,7 @@ jobs:
         with:
           name: chooser-option-week2-dataset
           path: |
+            data/raw/jpm_news_sentiment_2018_2024.csv
             data/processed/chooser_features_full_2018_2024.csv
             data/processed/chooser_features_model_ready_2018_2024.csv
             data/processed/data_quality_report.json

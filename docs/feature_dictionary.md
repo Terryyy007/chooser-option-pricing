@@ -6,7 +6,10 @@
 - `raw_close` is the nominal efinance close (`fqt=0`) and is the future BSM/chooser spot-price input.
 - `adjusted_close` is the efinance forward-adjusted close (`fqt=1`) and is used only for returns, momentum, and realized volatility.
 - Treasury yields and VIX are aligned to JPM trading days and forward-filled for at most five trading days. Future observations are never backfilled.
-- A non-dividend date has `dividend=0`. Sentiment is intentionally excluded from the first version.
+- A non-dividend date has `dividend=0`.
+- JPM sentiment uses Alpha Vantage's ticker-level signed score, weighted by ticker relevance.
+- News timestamps are converted from UTC to America/New_York. News published before 16:00 is assigned to that trading day; news at or after 16:00, on weekends, or on market holidays is assigned to the next trading day.
+- The weighted signed daily score is transformed from `[-1, 1]` to `[0, 1]`. A no-news day receives `0.5` together with `jpm_has_news=0` and `jpm_news_count=0`.
 
 ## Model features
 
@@ -32,9 +35,14 @@
 | `rate_momentum_5d` | Five-day difference in the ten-year Treasury yield | percentage points |
 | `dividend_ttm` | Sum of JPM dividends over the previous 252 trading rows | USD/share |
 | `dividend_yield_ttm` | Trailing dividend divided by nominal close | decimal |
+| `jpm_sentiment_score` | Relevance-weighted Alpha Vantage JPM sentiment transformed to 0-1 | score |
+| `jpm_news_count` | Number of JPM articles mapped to the trading day | count |
+| `jpm_has_news` | Whether at least one JPM article was mapped to the trading day | binary |
 
 ## Diagnostic columns
 
 `return_outlier_flag` and `volume_outlier_flag` identify full-sample 1.5-IQR outliers for review. They are diagnostics, not model features, because their thresholds use the entire Week 2 sample. Extreme observations are retained rather than silently deleted.
+
+`jpm_sentiment_signed` preserves the daily score on the original `[-1, 1]` scale, and `jpm_news_relevance_sum` records the total Alpha Vantage relevance weight. These are retained for audit but are not part of the first model feature list.
 
 `chooser_features_full_2018_2024.csv` preserves warm-up rows with expected rolling-feature gaps. `chooser_features_model_ready_2018_2024.csv` removes rows with incomplete model features.

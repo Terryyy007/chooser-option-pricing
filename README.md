@@ -8,7 +8,8 @@ This repository contains the data foundation for a chooser-option pricing projec
 - Forward-adjusted efinance prices (`fqt=1`) drive returns, momentum, and realized-volatility features.
 - JPM trading dates are the master calendar.
 - Treasury and VIX values are forward-filled for at most five trading days; future data is never backfilled.
-- Sentiment data is not included in the first pipeline version.
+- JPM news sentiment comes from Alpha Vantage's ticker-level sentiment score.
+- News published at or after 16:00 America/New_York is assigned to the next JPM trading day.
 
 ## Setup
 
@@ -22,7 +23,7 @@ Create `.env` from `.env.example` and add the FRED and Alpha Vantage API keys. K
 
 ## Build the dataset
 
-Download the five raw inputs, including separate nominal and adjusted JPM price files:
+Download the raw inputs, including separate nominal/adjusted JPM prices and JPM news sentiment:
 
 ```bash
 python scripts/pull_raw_data.py

@@ -1,0 +1,22 @@
+Testing FRED connection for 10-year Treasury yield...
+FRED OK.
+         date  value
+0  2024-01-01    NaN
+1  2024-01-02   3.95
+2  2024-01-03   3.91
+3  2024-01-04   3.99
+4  2024-01-05   4.05
+Testing efinance connection for JPM...
+efinance OK.
+Received 7 daily JPM rows.
+   股票名称 股票代码          日期      开盘      收盘      最高       最低       成交量           成交额    振幅   涨跌幅   涨跌额   换手率
+0  摩根大通  JPM  2024-01-02  169.09  172.08  172.17  168.910   9977424  1.709052e+09  1.92  1.16  1.98  0.35
+1  摩根大通  JPM  2024-01-03  171.86  171.33  172.04  170.370   9852335  1.687888e+09  0.97 -0.44 -0.75  0.34
+2  摩根大通  JPM  2024-01-04  170.64  171.41  173.35  170.540  11972545  2.060324e+09  1.64  0.05  0.08  0.42
+3  摩根大通  JPM  2024-01-05  171.47  172.27  173.38  171.470  10066029  1.736004e+09  1.11  0.50  0.86  0.35
+4  摩根大通  JPM  2024-01-08  172.02  172.02  172.36  169.485  11229916  1.920665e+09  1.67 -0.15 -0.25  0.39
+
+Testing Alpha Vantage dividend connection for JPM...
+Alpha Vantage dividends OK. Received 112 records.
+
+All API connection tests passed.

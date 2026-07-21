@@ -24,6 +24,7 @@ RAW_FILES = {
     "prices": "jpm_prices_2018_2024.csv",
     "adjusted_prices": "jpm_prices_adjusted_2018_2024.csv",
     "dividends": "jpm_dividends_2018_2024.csv",
+    "news": "jpm_news_sentiment_2018_2024.csv",
     "treasury": "treasury_rates_2018_2024.csv",
     "vix": "vix_2018_2024.csv",
 }
@@ -32,6 +33,13 @@ BASE_REQUIRED_COLUMNS = {
     "prices": {"date", "open", "high", "low", "close", "volume"},
     "adjusted_prices": {"date", "open", "high", "low", "close"},
     "dividends": {"date", "dividend"},
+    "news": {
+        "published_at_utc",
+        "title",
+        "url",
+        "jpm_relevance_score",
+        "jpm_sentiment_score_signed",
+    },
     "treasury": {"date", "treasury_3m", "treasury_1y", "treasury_10y"},
     "vix": {"date", "vix_close"},
 }
@@ -91,11 +99,39 @@ def _convert_numeric(data: pd.DataFrame, columns: Iterable[str], name: str) -> N
         raise DataQualityError(f"{name} has fully missing numeric columns: {all_missing}")
 
 
+def _read_news_csv(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing news input: {path}. Run scripts/pull_raw_data.py first."
+        )
+    news = pd.read_csv(path)
+    missing = BASE_REQUIRED_COLUMNS["news"].difference(news.columns)
+    if missing:
+        raise DataQualityError(f"news is missing required columns: {sorted(missing)}")
+    news["published_at_utc"] = pd.to_datetime(
+        news["published_at_utc"], errors="coerce", utc=True
+    )
+    if news["published_at_utc"].isna().any():
+        raise DataQualityError("news contains invalid publication timestamps")
+    _convert_numeric(
+        news,
+        ["jpm_relevance_score", "jpm_sentiment_score_signed"],
+        "news",
+    )
+    if not news["jpm_relevance_score"].between(0, 1).all():
+        raise DataQualityError("news relevance scores must be between 0 and 1")
+    if not news["jpm_sentiment_score_signed"].between(-1, 1).all():
+        raise DataQualityError("signed news sentiment scores must be between -1 and 1")
+    return news.sort_values("published_at_utc").reset_index(drop=True)
+
+
 def load_raw_data(raw_dir: Path = DEFAULT_RAW_DIR) -> dict[str, pd.DataFrame]:
     datasets = {
         name: _read_csv(raw_dir / filename, name)
         for name, filename in RAW_FILES.items()
+        if name != "news"
     }
+    datasets["news"] = _read_news_csv(raw_dir / RAW_FILES["news"])
     _convert_numeric(
         datasets["prices"],
         ["open", "high", "low", "close", "volume"],
@@ -114,6 +150,60 @@ def load_raw_data(raw_dir: Path = DEFAULT_RAW_DIR) -> dict[str, pd.DataFrame]:
     )
     _convert_numeric(datasets["vix"], ["vix_close"], "vix")
     return datasets
+
+
+def aggregate_news_to_trading_days(
+    news: pd.DataFrame, trading_dates: pd.Series
+) -> pd.DataFrame:
+    """Map news to the first close at which it was publicly available."""
+    trading_days = pd.DatetimeIndex(pd.to_datetime(trading_dates)).normalize()
+    if trading_days.empty:
+        raise DataQualityError("Cannot align news without trading dates")
+
+    aligned = news.copy()
+    local_time = aligned["published_at_utc"].dt.tz_convert("America/New_York")
+    local_date = pd.DatetimeIndex(local_time.dt.tz_localize(None).dt.normalize())
+    before_close = (local_time.dt.hour * 60 + local_time.dt.minute) < 16 * 60
+
+    positions = trading_days.searchsorted(local_date, side="left")
+    valid_position = positions < len(trading_days)
+    is_trading_day = np.zeros(len(aligned), dtype=bool)
+    is_trading_day[valid_position] = (
+        trading_days[positions[valid_position]] == local_date[valid_position]
+    )
+    positions = positions + (is_trading_day & ~before_close.to_numpy()).astype(int)
+    within_range = positions < len(trading_days)
+    aligned = aligned.loc[within_range].copy()
+    aligned["date"] = trading_days[positions[within_range]].to_numpy()
+
+    aligned["weighted_sentiment"] = (
+        aligned["jpm_sentiment_score_signed"] * aligned["jpm_relevance_score"]
+    )
+    grouped = aligned.groupby("date", as_index=False).agg(
+        jpm_news_count=("jpm_sentiment_score_signed", "size"),
+        jpm_news_relevance_sum=("jpm_relevance_score", "sum"),
+        weighted_sentiment_sum=("weighted_sentiment", "sum"),
+        unweighted_sentiment=("jpm_sentiment_score_signed", "mean"),
+    )
+    grouped["jpm_sentiment_signed"] = np.where(
+        grouped["jpm_news_relevance_sum"] > 0,
+        grouped["weighted_sentiment_sum"] / grouped["jpm_news_relevance_sum"],
+        grouped["unweighted_sentiment"],
+    )
+    grouped["jpm_sentiment_score"] = (
+        grouped["jpm_sentiment_signed"].clip(-1, 1) + 1
+    ) / 2
+    grouped["jpm_has_news"] = 1
+    return grouped[
+        [
+            "date",
+            "jpm_sentiment_score",
+            "jpm_sentiment_signed",
+            "jpm_news_count",
+            "jpm_has_news",
+            "jpm_news_relevance_sum",
+        ]
+    ]
 
 
 def validate_raw_prices(prices: pd.DataFrame, name: str) -> None:
@@ -185,12 +275,19 @@ def align_and_clean(datasets: dict[str, pd.DataFrame], config: dict) -> pd.DataF
     data = data.merge(treasury, on="date", how="left", validate="one_to_one")
     data = data.merge(vix, on="date", how="left", validate="one_to_one")
     data = data.merge(dividends, on="date", how="left", validate="one_to_one")
+    daily_news = aggregate_news_to_trading_days(datasets["news"], data["date"])
+    data = data.merge(daily_news, on="date", how="left", validate="one_to_one")
 
     fill_limit = int(config["forward_fill_limit"])
     market_columns = ["treasury_3m", "treasury_1y", "treasury_10y", "vix_close"]
     # Forward fill uses only information already observed; never backfill from the future.
     data[market_columns] = data[market_columns].ffill(limit=fill_limit)
     data["dividend"] = data["dividend"].fillna(0.0)
+    data["jpm_sentiment_score"] = data["jpm_sentiment_score"].fillna(0.5)
+    data["jpm_sentiment_signed"] = data["jpm_sentiment_signed"].fillna(0.0)
+    data["jpm_news_count"] = data["jpm_news_count"].fillna(0).astype(int)
+    data["jpm_has_news"] = data["jpm_has_news"].fillna(0).astype(int)
+    data["jpm_news_relevance_sum"] = data["jpm_news_relevance_sum"].fillna(0.0)
     data["date"] = pd.to_datetime(data["date"])
     return data.sort_values("date").reset_index(drop=True)
 
@@ -260,6 +357,10 @@ def add_features(data: pd.DataFrame, config: dict) -> tuple[pd.DataFrame, list[s
     result["dividend_yield_ttm"] = result["dividend_ttm"] / result["raw_close"]
     feature_columns.extend(["dividend_ttm", "dividend_yield_ttm"])
 
+    feature_columns.extend(
+        ["jpm_sentiment_score", "jpm_news_count", "jpm_has_news"]
+    )
+
     result["return_outlier_flag"] = iqr_outlier_flag(result["daily_return"])
     result["volume_outlier_flag"] = iqr_outlier_flag(result["volume_change"])
     return result, feature_columns
@@ -326,7 +427,17 @@ def validate_processed(
             "option_spot": "raw_close (efinance fqt=0)",
             "return_volatility_momentum": "adjusted_close (efinance fqt=1)",
         },
-        "sentiment_included": False,
+        "sentiment_included": True,
+        "sentiment": {
+            "source": "Alpha Vantage NEWS_SENTIMENT",
+            "days_with_news": int((full_data["jpm_has_news"] == 1).sum()),
+            "articles_mapped": int(full_data["jpm_news_count"].sum()),
+            "score_range": [
+                float(full_data["jpm_sentiment_score"].min()),
+                float(full_data["jpm_sentiment_score"].max()),
+            ],
+            "no_news_policy": "score=0.5, count=0, has_news=0",
+        },
     }
 
 
