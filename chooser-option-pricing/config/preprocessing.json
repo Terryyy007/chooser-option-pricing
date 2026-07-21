@@ -1,0 +1,11 @@
+{
+  "start_date": "2018-01-01",
+  "end_date": "2024-12-31",
+  "annualization_factor": 252,
+  "forward_fill_limit": 5,
+  "volatility_windows": [5, 20, 60],
+  "momentum_windows": [5, 20],
+  "correlation_windows": [20, 60],
+  "dividend_window": 252,
+  "minimum_feature_count": 10
+}
