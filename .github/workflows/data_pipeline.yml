@@ -1,4 +1,4 @@
-name: Week 2 data pipeline
+name: Weekly chooser-option data pipeline
 
 on:
   workflow_dispatch:
@@ -6,7 +6,12 @@ on:
     - cron: "0 6 * * 1"
 
 permissions:
+  actions: read
   contents: read
+
+concurrency:
+  group: weekly-chooser-option-data
+  cancel-in-progress: false
 
 jobs:
   build-dataset:
@@ -29,23 +34,39 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
+      - name: Restore previous weekly raw-data cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          mkdir -p previous-artifact
+          run_id=$(gh run list --workflow data_pipeline.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name chooser-option-weekly-dataset --dir previous-artifact || \
+              gh run download "$run_id" --name chooser-option-week2-dataset --dir previous-artifact || true
+          fi
+          if [ -d previous-artifact/data/raw ]; then
+            mkdir -p data/raw
+            cp -R previous-artifact/data/raw/. data/raw/
+          fi
+
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
       - name: Pull raw data
         run: python scripts/pull_raw_data.py
 
-      - name: Build and validate Week 2 dataset
+      - name: Build and validate latest weekly dataset
         run: python scripts/preprocess_data.py
 
       - name: Upload generated dataset
         uses: actions/upload-artifact@v7
         with:
-          name: chooser-option-week2-dataset
+          name: chooser-option-weekly-dataset
           path: |
-            data/raw/jpm_news_sentiment_2018_2024.csv
-            data/processed/chooser_features_full_2018_2024.csv
-            data/processed/chooser_features_model_ready_2018_2024.csv
+            data/raw/
+            data/processed/chooser_features_full.csv
+            data/processed/chooser_features_model_ready.csv
             data/processed/data_quality_report.json
           if-no-files-found: error
           retention-days: 30

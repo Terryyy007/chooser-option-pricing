@@ -96,6 +96,12 @@ class PreprocessingTests(unittest.TestCase):
             "vix": vix,
             "dividends": dividends,
             "news": news,
+            "news_coverage": {
+                "intervals": [
+                    {"start": dates.min().date().isoformat(), "end": dates.max().date().isoformat()}
+                ],
+                "latest_request": {"response_capped_at_1000": False},
+            },
         }
 
     def test_returns_use_adjusted_close(self) -> None:
@@ -141,6 +147,7 @@ class PreprocessingTests(unittest.TestCase):
         self.assertEqual(no_news_day["jpm_sentiment_score"], 0.5)
         self.assertEqual(no_news_day["jpm_news_count"], 0)
         self.assertEqual(no_news_day["jpm_has_news"], 0)
+        self.assertEqual(no_news_day["jpm_sentiment_available"], 1)
 
     def test_duplicate_dates_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

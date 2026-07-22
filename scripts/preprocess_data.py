@@ -10,6 +10,11 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
+try:
+    from scripts.date_utils import resolve_data_end_date, resolve_data_start_date
+except ModuleNotFoundError:
+    from date_utils import resolve_data_end_date, resolve_data_start_date
+
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -19,14 +24,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "preprocessing.json"
 DEFAULT_RAW_DIR = PROJECT_ROOT / "data" / "raw"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
+NEWS_COVERAGE_FILENAME = "jpm_news_coverage.json"
 
 RAW_FILES = {
-    "prices": "jpm_prices_2018_2024.csv",
-    "adjusted_prices": "jpm_prices_adjusted_2018_2024.csv",
-    "dividends": "jpm_dividends_2018_2024.csv",
-    "news": "jpm_news_sentiment_2018_2024.csv",
-    "treasury": "treasury_rates_2018_2024.csv",
-    "vix": "vix_2018_2024.csv",
+    "prices": "jpm_prices.csv",
+    "adjusted_prices": "jpm_prices_adjusted.csv",
+    "dividends": "jpm_dividends.csv",
+    "news": "jpm_news_sentiment.csv",
+    "treasury": "treasury_rates.csv",
+    "vix": "vix.csv",
 }
 
 BASE_REQUIRED_COLUMNS = {
@@ -66,6 +72,12 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> dict:
     missing = required.difference(config)
     if missing:
         raise DataQualityError(f"Config is missing keys: {sorted(missing)}")
+    config["_resolved_start_date"] = resolve_data_start_date(
+        config["start_date"]
+    ).isoformat()
+    config["_resolved_end_date"] = resolve_data_end_date(
+        config["end_date"]
+    ).isoformat()
     return config
 
 
@@ -125,6 +137,29 @@ def _read_news_csv(path: Path) -> pd.DataFrame:
     return news.sort_values("published_at_utc").reset_index(drop=True)
 
 
+def _read_news_coverage(path: Path) -> dict:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing news coverage metadata: {path}. Run scripts/pull_raw_data.py first."
+        )
+    coverage = json.loads(path.read_text(encoding="utf-8"))
+    intervals = coverage.get("intervals")
+    if not isinstance(intervals, list):
+        raise DataQualityError("news coverage metadata must contain an intervals list")
+    for item in intervals:
+        if "start" not in item or "end" not in item:
+            raise DataQualityError("each news coverage interval needs start and end")
+        if pd.Timestamp(item["start"]) > pd.Timestamp(item["end"]):
+            raise DataQualityError(f"invalid news coverage interval: {item}")
+    return coverage
+
+
+def _read_data_window(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def load_raw_data(raw_dir: Path = DEFAULT_RAW_DIR) -> dict[str, pd.DataFrame]:
     datasets = {
         name: _read_csv(raw_dir / filename, name)
@@ -132,6 +167,10 @@ def load_raw_data(raw_dir: Path = DEFAULT_RAW_DIR) -> dict[str, pd.DataFrame]:
         if name != "news"
     }
     datasets["news"] = _read_news_csv(raw_dir / RAW_FILES["news"])
+    datasets["news_coverage"] = _read_news_coverage(
+        raw_dir / NEWS_COVERAGE_FILENAME
+    )
+    datasets["data_window"] = _read_data_window(raw_dir / "data_window.json")
     _convert_numeric(
         datasets["prices"],
         ["open", "high", "low", "close", "volume"],
@@ -224,8 +263,10 @@ def align_and_clean(datasets: dict[str, pd.DataFrame], config: dict) -> pd.DataF
     validate_raw_prices(prices, "prices")
     validate_raw_prices(adjusted, "adjusted_prices")
 
-    start = pd.Timestamp(config["start_date"])
-    end = pd.Timestamp(config["end_date"])
+    start = pd.Timestamp(config["_resolved_start_date"])
+    end = pd.Timestamp(config["_resolved_end_date"])
+    if start > end:
+        raise DataQualityError(f"Configured start date {start.date()} is after {end.date()}")
     prices = prices.loc[prices["date"].between(start, end)].copy()
     adjusted = adjusted.loc[adjusted["date"].between(start, end)].copy()
     if prices.empty:
@@ -277,6 +318,12 @@ def align_and_clean(datasets: dict[str, pd.DataFrame], config: dict) -> pd.DataF
     data = data.merge(dividends, on="date", how="left", validate="one_to_one")
     daily_news = aggregate_news_to_trading_days(datasets["news"], data["date"])
     data = data.merge(daily_news, on="date", how="left", validate="one_to_one")
+    sentiment_available = pd.Series(False, index=data.index)
+    for interval in datasets["news_coverage"]["intervals"]:
+        sentiment_available |= data["date"].between(
+            pd.Timestamp(interval["start"]), pd.Timestamp(interval["end"])
+        )
+    data["jpm_sentiment_available"] = sentiment_available.astype(int)
 
     fill_limit = int(config["forward_fill_limit"])
     market_columns = ["treasury_3m", "treasury_1y", "treasury_10y", "vix_close"]
@@ -358,7 +405,12 @@ def add_features(data: pd.DataFrame, config: dict) -> tuple[pd.DataFrame, list[s
     feature_columns.extend(["dividend_ttm", "dividend_yield_ttm"])
 
     feature_columns.extend(
-        ["jpm_sentiment_score", "jpm_news_count", "jpm_has_news"]
+        [
+            "jpm_sentiment_score",
+            "jpm_news_count",
+            "jpm_has_news",
+            "jpm_sentiment_available",
+        ]
     )
 
     result["return_outlier_flag"] = iqr_outlier_flag(result["daily_return"])
@@ -400,6 +452,14 @@ def validate_processed(
         )
     if model_ready.empty:
         raise DataQualityError("No model-ready rows remain after warm-up removal")
+    requested_end = pd.Timestamp(config["_resolved_end_date"])
+    actual_end = full_data["date"].max()
+    stale_days = int((requested_end - actual_end).days)
+    if stale_days > 7:
+        raise DataQualityError(
+            f"Price data ends on {actual_end.date()}, more than 7 days before "
+            f"the requested weekly boundary {requested_end.date()}"
+        )
 
     return {
         "status": "passed",
@@ -407,6 +467,12 @@ def validate_processed(
             "start": full_data["date"].min().strftime("%Y-%m-%d"),
             "end": full_data["date"].max().strftime("%Y-%m-%d"),
         },
+        "requested_data_window": {
+            "start": config["_resolved_start_date"],
+            "end": config["_resolved_end_date"],
+            "end_date_policy": config["end_date"],
+        },
+        "actual_end_date_staleness_days": max(stale_days, 0),
         "rows": {
             "aligned": int(len(full_data)),
             "model_ready": int(len(model_ready)),
@@ -424,8 +490,9 @@ def validate_processed(
             "volume": int(full_data["volume_outlier_flag"].sum()),
         },
         "price_policy": {
-            "option_spot": "raw_close (efinance fqt=0)",
-            "return_volatility_momentum": "adjusted_close (efinance fqt=1)",
+            "source": config.get("_price_source", "not recorded"),
+            "option_spot": "nominal raw_close",
+            "return_volatility_momentum": "corporate-action-adjusted close",
         },
         "sentiment_included": True,
         "sentiment": {
@@ -437,6 +504,13 @@ def validate_processed(
                 float(full_data["jpm_sentiment_score"].max()),
             ],
             "no_news_policy": "score=0.5, count=0, has_news=0",
+            "coverage_intervals": config.get("_news_coverage_intervals", []),
+            "unavailable_trading_days": int(
+                (full_data["jpm_sentiment_available"] == 0).sum()
+            ),
+            "latest_response_capped_at_1000": bool(
+                config.get("_news_latest_response_capped", False)
+            ),
         },
     }
 
@@ -448,6 +522,13 @@ def run_pipeline(
 ) -> dict:
     config = load_config(config_path)
     datasets = load_raw_data(raw_dir)
+    config["_news_coverage_intervals"] = datasets["news_coverage"]["intervals"]
+    config["_news_latest_response_capped"] = datasets["news_coverage"].get(
+        "latest_request", {}
+    ).get("response_capped_at_1000", False)
+    config["_price_source"] = datasets["data_window"].get(
+        "price_source", "not recorded"
+    )
     cleaned = align_and_clean(datasets, config)
     featured, feature_columns = add_features(cleaned, config)
 
@@ -456,8 +537,8 @@ def run_pipeline(
     report = validate_processed(featured, model_ready, feature_columns, config)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    full_path = output_dir / "chooser_features_full_2018_2024.csv"
-    model_path = output_dir / "chooser_features_model_ready_2018_2024.csv"
+    full_path = output_dir / "chooser_features_full.csv"
+    model_path = output_dir / "chooser_features_model_ready.csv"
     report_path = output_dir / "data_quality_report.json"
     featured.to_csv(full_path, index=False, date_format="%Y-%m-%d")
     model_ready.to_csv(model_path, index=False, date_format="%Y-%m-%d")

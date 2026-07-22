@@ -3,13 +3,14 @@
 ## Data policy
 
 - Each row represents information available at the JPM market close on that date.
-- `raw_close` is the nominal efinance close (`fqt=0`) and is the future BSM/chooser spot-price input.
-- `adjusted_close` is the efinance forward-adjusted close (`fqt=1`) and is used only for returns, momentum, and realized volatility.
+- `raw_close` is the nominal close from the selected price provider and is the future BSM/chooser spot-price input.
+- `adjusted_close` includes the provider's corporate-action adjustment and is used only for returns, momentum, and realized volatility.
 - Treasury yields and VIX are aligned to JPM trading days and forward-filled for at most five trading days. Future observations are never backfilled.
 - A non-dividend date has `dividend=0`.
 - JPM sentiment uses Alpha Vantage's ticker-level signed score, weighted by ticker relevance.
 - News timestamps are converted from UTC to America/New_York. News published before 16:00 is assigned to that trading day; news at or after 16:00, on weekends, or on market holidays is assigned to the next trading day.
 - The weighted signed daily score is transformed from `[-1, 1]` to `[0, 1]`. A no-news day receives `0.5` together with `jpm_has_news=0` and `jpm_news_count=0`.
+- `jpm_sentiment_available` distinguishes a genuinely observed no-news day from a date outside the cached Alpha Vantage coverage. This is necessary because the free API cannot rebuild the entire archive every week.
 
 ## Model features
 
@@ -38,6 +39,7 @@
 | `jpm_sentiment_score` | Relevance-weighted Alpha Vantage JPM sentiment transformed to 0-1 | score |
 | `jpm_news_count` | Number of JPM articles mapped to the trading day | count |
 | `jpm_has_news` | Whether at least one JPM article was mapped to the trading day | binary |
+| `jpm_sentiment_available` | Whether the date falls inside a successfully requested news interval | binary |
 
 ## Diagnostic columns
 
@@ -45,4 +47,4 @@
 
 `jpm_sentiment_signed` preserves the daily score on the original `[-1, 1]` scale, and `jpm_news_relevance_sum` records the total Alpha Vantage relevance weight. These are retained for audit but are not part of the first model feature list.
 
-`chooser_features_full_2018_2024.csv` preserves warm-up rows with expected rolling-feature gaps. `chooser_features_model_ready_2018_2024.csv` removes rows with incomplete model features.
+`chooser_features_full.csv` preserves warm-up rows with expected rolling-feature gaps. `chooser_features_model_ready.csv` removes rows with incomplete model features. Both are rebuilt weekly through the latest completed Friday.
