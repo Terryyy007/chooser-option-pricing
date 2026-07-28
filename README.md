@@ -2,6 +2,25 @@
 
 This repository contains the data foundation for a chooser-option pricing project using JPM market data, Treasury yields, VIX, and dividends.
 
+## Week 3 BSM chooser model
+
+The reusable model supports dividend-adjusted European calls, puts, a
+closed-form simple chooser, and seeded two-period Monte Carlo:
+
+```bash
+python scripts/chooser_bsm.py
+```
+
+Week 3 deliverables:
+
+- `notebooks/week3_bsm_chooser_model.ipynb`
+- `notebooks/week3_validation.ipynb`
+- `config/week3_bsm_chooser.json`
+- `docs/week3_model_notes.md`
+
+The implementation includes both the paper's simplified choice rule and the
+economically correct rule based on comparing remaining call and put values.
+
 ## Week 2 data policy
 
 - The dataset starts on 2018-01-01 and ends on the Friday of the latest fully completed week.

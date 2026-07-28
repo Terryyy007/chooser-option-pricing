@@ -1,0 +1,30 @@
+{
+  "model": "Black-Scholes-Merton simple European chooser",
+  "source_paper": {
+    "title": "Exploration of JPMorgan Chooser Option Pricing",
+    "authors": ["Ziheng Huang", "Xinyu Wang", "Wenbin Wan"],
+    "year": 2021,
+    "parameter_table": "Table 2",
+    "simulation_table": "Table 3"
+  },
+  "parameters": {
+    "spot": 156.7,
+    "strike": 150.0,
+    "risk_free_rate": 0.0015,
+    "dividend_yield": 0.0233,
+    "volatility": 0.282,
+    "choice_time": 0.5,
+    "maturity": 1.0
+  },
+  "simulation": {
+    "number_of_paths": 500000,
+    "seed": 20210723,
+    "antithetic": true
+  },
+  "validation": {
+    "monte_carlo_standard_error_multiple": 3.0,
+    "paper_reported_random_seed": null,
+    "paper_reported_drift": null,
+    "note": "The paper does not disclose its seed or drift alpha, so Table 3 stock paths cannot be reproduced exactly. Its payoff arithmetic and qualitative method are validated separately."
+  }
+}
