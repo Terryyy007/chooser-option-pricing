@@ -1,0 +1,23 @@
+{
+  "parameters": {
+    "spot": 156.7,
+    "strike": 150.0,
+    "risk_free_rate": 0.0015,
+    "dividend_yield": 0.0233,
+    "volatility": 0.282,
+    "choice_time": 0.5,
+    "maturity": 1.0
+  },
+  "alpha": -0.0218,
+  "paper_method_monte_carlo": {
+    "price": 29.249388067341993,
+    "standard_error": 0.04352234952502854,
+    "confidence_interval_95": [
+      29.164084262272937,
+      29.33469187241105
+    ],
+    "call_choice_fraction": 0.525574,
+    "number_of_paths": 500000,
+    "seed": 20210823
+  }
+}

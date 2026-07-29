@@ -4,12 +4,13 @@ This repository contains the data foundation for a chooser-option pricing projec
 
 ## Week 3 BSM chooser model
 
-The reusable model supports dividend-adjusted European calls, puts, a
-closed-form simple chooser, and seeded two-period Monte Carlo:
+The reusable model reproduces the paper's seeded two-period BSM simulation:
 
 ```bash
 python scripts/chooser_bsm.py
 ```
+
+The result is saved to `week 3 results/chooser_bsm_results.json`.
 
 Week 3 deliverables:
 
@@ -18,8 +19,8 @@ Week 3 deliverables:
 - `config/week3_bsm_chooser.json`
 - `docs/week3_model_notes.md`
 
-The implementation includes both the paper's simplified choice rule and the
-economically correct rule based on comparing remaining call and put values.
+At the choice date, it compares the simulated stock price with the strike to
+select the call or put, matching the paper.
 
 ## Week 2 data policy
 

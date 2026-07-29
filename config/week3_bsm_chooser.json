@@ -18,13 +18,12 @@
   },
   "simulation": {
     "number_of_paths": 500000,
-    "seed": 20210723,
+    "seed": 20210823,
     "antithetic": true
   },
   "validation": {
-    "monte_carlo_standard_error_multiple": 3.0,
     "paper_reported_random_seed": null,
-    "paper_reported_drift": null,
-    "note": "The paper does not disclose its seed or drift alpha, so Table 3 stock paths cannot be reproduced exactly. Its payoff arithmetic and qualitative method are validated separately."
+    "alpha": "r - q",
+    "note": "Table 3 paths cannot be reproduced exactly because the random seed is not disclosed."
   }
 }

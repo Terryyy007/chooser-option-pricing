@@ -1,14 +1,4 @@
-"""Black-Scholes-Merton pricing tools for a simple European chooser option.
-
-The module supports two simulation rules:
-
-* ``optimal`` compares the remaining Black-Scholes call and put values at the
-  choice date. This is the economically correct simple-chooser rule.
-* ``paper_replication`` follows Huang, Wang, and Wan (2021) and chooses a call
-  when the choice-date stock price is at least the strike.
-
-All rates, dividend yields, volatilities, and times are annualized decimals.
-"""
+"""Paper-style two-period BSM simulation for a European chooser option."""
 
 from __future__ import annotations
 
@@ -17,15 +7,15 @@ import json
 import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Literal
 
 import numpy as np
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "week3_bsm_chooser.json"
-OptionType = Literal["call", "put"]
-ChoiceRule = Literal["optimal", "paper_replication"]
+DEFAULT_OUTPUT_PATH = (
+    PROJECT_ROOT / "week 3 results" / "chooser_bsm_results.json"
+)
 
 
 @dataclass(frozen=True)
@@ -59,117 +49,24 @@ class MonteCarloResult:
     call_choice_fraction: float
     number_of_paths: int
     seed: int
-    choice_rule: str
 
 
-def _normal_cdf(value: float) -> float:
-    return 0.5 * (1.0 + math.erf(value / math.sqrt(2.0)))
-
-
-def bsm_price(
-    spot: float,
-    strike: float,
-    risk_free_rate: float,
-    dividend_yield: float,
-    volatility: float,
-    time_to_maturity: float,
-    option_type: OptionType,
-) -> float:
-    """Return a dividend-adjusted European BSM call or put price."""
-    if spot <= 0 or strike <= 0:
-        raise ValueError("spot and strike must be positive")
-    if volatility <= 0:
-        raise ValueError("volatility must be positive")
-    if time_to_maturity < 0:
-        raise ValueError("time_to_maturity cannot be negative")
-    if option_type not in {"call", "put"}:
-        raise ValueError("option_type must be 'call' or 'put'")
-
-    if time_to_maturity == 0:
-        payoff = spot - strike if option_type == "call" else strike - spot
-        return max(payoff, 0.0)
-
-    root_time = math.sqrt(time_to_maturity)
-    d1 = (
-        math.log(spot / strike)
-        + (
-            risk_free_rate
-            - dividend_yield
-            + 0.5 * volatility * volatility
-        )
-        * time_to_maturity
-    ) / (volatility * root_time)
-    d2 = d1 - volatility * root_time
-    discounted_spot = spot * math.exp(-dividend_yield * time_to_maturity)
-    discounted_strike = strike * math.exp(
-        -risk_free_rate * time_to_maturity
-    )
-
-    if option_type == "call":
-        return (
-            discounted_spot * _normal_cdf(d1)
-            - discounted_strike * _normal_cdf(d2)
-        )
-    return (
-        discounted_strike * _normal_cdf(-d2)
-        - discounted_spot * _normal_cdf(-d1)
-    )
-
-
-def chooser_decision_threshold(parameters: ChooserParameters) -> float:
-    """Stock level at the choice date where remaining call and put are equal."""
+def risk_neutral_drift(parameters: ChooserParameters) -> float:
+    """Return alpha in the paper's GBM equation."""
     parameters.validate()
-    remaining = parameters.maturity - parameters.choice_time
-    return parameters.strike * math.exp(
-        -(parameters.risk_free_rate - parameters.dividend_yield) * remaining
-    )
+    return parameters.risk_free_rate - parameters.dividend_yield
 
 
-def simple_chooser_closed_form(parameters: ChooserParameters) -> float:
-    """Return the closed-form value of an equal-strike, equal-expiry chooser.
-
-    At the choice date the holder selects the more valuable of a European call
-    and put, both with the same strike and final maturity.
-    """
-    parameters.validate()
-    call = bsm_price(
-        parameters.spot,
-        parameters.strike,
-        parameters.risk_free_rate,
-        parameters.dividend_yield,
-        parameters.volatility,
-        parameters.maturity,
-        "call",
-    )
-    remaining = parameters.maturity - parameters.choice_time
-    transformed_strike = parameters.strike * math.exp(
-        -(parameters.risk_free_rate - parameters.dividend_yield) * remaining
-    )
-    early_put = bsm_price(
-        parameters.spot,
-        transformed_strike,
-        parameters.risk_free_rate,
-        parameters.dividend_yield,
-        parameters.volatility,
-        parameters.choice_time,
-        "put",
-    )
-    return call + math.exp(-parameters.dividend_yield * remaining) * early_put
-
-
-def simulate_chooser(
+def simulate_paper_paths(
     parameters: ChooserParameters,
-    number_of_paths: int = 200_000,
-    seed: int = 20210723,
-    choice_rule: ChoiceRule = "optimal",
+    number_of_paths: int,
+    seed: int,
     antithetic: bool = True,
-) -> MonteCarloResult:
-    """Price the chooser with two exact GBM steps under the risk-neutral measure."""
+) -> dict[str, np.ndarray]:
+    """Simulate the paper's two periods and choose by comparing S(T1) with K."""
     parameters.validate()
     if number_of_paths < 2:
         raise ValueError("number_of_paths must be at least 2")
-    if choice_rule not in {"optimal", "paper_replication"}:
-        raise ValueError("unsupported choice_rule")
 
     rng = np.random.default_rng(seed)
     if antithetic:
@@ -181,31 +78,49 @@ def simulate_chooser(
 
     first_period = parameters.choice_time
     second_period = parameters.maturity - parameters.choice_time
-    drift = (
-        parameters.risk_free_rate
-        - parameters.dividend_yield
-        - 0.5 * parameters.volatility**2
-    )
-    first_stock = parameters.spot * np.exp(
-        drift * first_period
+    alpha = risk_neutral_drift(parameters)
+    log_drift = alpha - 0.5 * parameters.volatility**2
+
+    choice_stock = parameters.spot * np.exp(
+        log_drift * first_period
         + parameters.volatility * math.sqrt(first_period) * shocks[:, 0]
     )
-    final_stock = first_stock * np.exp(
-        drift * second_period
+    final_stock = choice_stock * np.exp(
+        log_drift * second_period
         + parameters.volatility * math.sqrt(second_period) * shocks[:, 1]
     )
 
-    if choice_rule == "paper_replication":
-        choose_call = first_stock >= parameters.strike
-    else:
-        choose_call = first_stock >= chooser_decision_threshold(parameters)
-
+    choose_call = choice_stock >= parameters.strike
     call_payoff = np.maximum(final_stock - parameters.strike, 0.0)
     put_payoff = np.maximum(parameters.strike - final_stock, 0.0)
     payoff = np.where(choose_call, call_payoff, put_payoff)
-    discounted_payoff = math.exp(
-        -parameters.risk_free_rate * parameters.maturity
-    ) * payoff
+    discounted_payoff = (
+        math.exp(-parameters.risk_free_rate * parameters.maturity) * payoff
+    )
+
+    return {
+        "choice_stock": choice_stock,
+        "choice": np.where(choose_call, "CALL", "PUT"),
+        "final_stock": final_stock,
+        "payoff": payoff,
+        "discounted_payoff": discounted_payoff,
+    }
+
+
+def simulate_paper_chooser(
+    parameters: ChooserParameters,
+    number_of_paths: int = 500_000,
+    seed: int = 20210823,
+    antithetic: bool = True,
+) -> MonteCarloResult:
+    """Estimate the paper-style chooser price from discounted simulated payoffs."""
+    paths = simulate_paper_paths(
+        parameters,
+        number_of_paths=number_of_paths,
+        seed=seed,
+        antithetic=antithetic,
+    )
+    discounted_payoff = paths["discounted_payoff"]
     price = float(discounted_payoff.mean())
     standard_error = float(
         discounted_payoff.std(ddof=1) / math.sqrt(number_of_paths)
@@ -215,10 +130,9 @@ def simulate_chooser(
         price=price,
         standard_error=standard_error,
         confidence_interval_95=(price - radius, price + radius),
-        call_choice_fraction=float(choose_call.mean()),
+        call_choice_fraction=float(np.mean(paths["choice"] == "CALL")),
         number_of_paths=number_of_paths,
         seed=seed,
-        choice_rule=choice_rule,
     )
 
 
@@ -236,58 +150,25 @@ def build_validation_summary(
     parameters: ChooserParameters,
     simulation_config: dict,
 ) -> dict:
-    closed_form = simple_chooser_closed_form(parameters)
-    call = bsm_price(
-        parameters.spot,
-        parameters.strike,
-        parameters.risk_free_rate,
-        parameters.dividend_yield,
-        parameters.volatility,
-        parameters.maturity,
-        "call",
-    )
-    put = bsm_price(
-        parameters.spot,
-        parameters.strike,
-        parameters.risk_free_rate,
-        parameters.dividend_yield,
-        parameters.volatility,
-        parameters.maturity,
-        "put",
-    )
-    common = {
-        "number_of_paths": int(simulation_config["number_of_paths"]),
-        "seed": int(simulation_config["seed"]),
-        "antithetic": bool(simulation_config.get("antithetic", True)),
-    }
-    optimal = simulate_chooser(
-        parameters, choice_rule="optimal", **common
-    )
-    paper = simulate_chooser(
-        parameters, choice_rule="paper_replication", **common
+    result = simulate_paper_chooser(
+        parameters,
+        number_of_paths=int(simulation_config["number_of_paths"]),
+        seed=int(simulation_config["seed"]),
+        antithetic=bool(simulation_config.get("antithetic", True)),
     )
     return {
         "parameters": asdict(parameters),
-        "bsm_european_call": call,
-        "bsm_european_put": put,
-        "chooser_closed_form": closed_form,
-        "optimal_decision_threshold": chooser_decision_threshold(parameters),
-        "optimal_monte_carlo": asdict(optimal),
-        "paper_replication_monte_carlo": asdict(paper),
-        "optimal_mc_absolute_error": abs(optimal.price - closed_form),
-        "closed_form_inside_optimal_mc_95_ci": (
-            optimal.confidence_interval_95[0]
-            <= closed_form
-            <= optimal.confidence_interval_95[1]
-        ),
+        "alpha": risk_neutral_drift(parameters),
+        "paper_method_monte_carlo": asdict(result),
     }
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run the Week 3 BSM chooser-option validation"
+        description="Run the Week 3 paper-style BSM chooser simulation"
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
     return parser.parse_args()
 
 
@@ -295,7 +176,11 @@ def main() -> None:
     args = parse_args()
     parameters, config = load_week3_config(args.config)
     summary = build_validation_summary(parameters, config["simulation"])
-    print(json.dumps(summary, indent=2))
+    output = json.dumps(summary, indent=2)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(output + "\n", encoding="utf-8")
+    print(output)
+    print(f"Saved results to {args.output}")
 
 
 if __name__ == "__main__":

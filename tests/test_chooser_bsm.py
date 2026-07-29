@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import math
 import unittest
+
+import numpy as np
 
 from scripts.chooser_bsm import (
     ChooserParameters,
-    bsm_price,
-    chooser_decision_threshold,
-    simple_chooser_closed_form,
-    simulate_chooser,
+    risk_neutral_drift,
+    simulate_paper_chooser,
+    simulate_paper_paths,
 )
 
 
@@ -24,64 +24,45 @@ PAPER_PARAMETERS = ChooserParameters(
 
 
 class ChooserBsmTests(unittest.TestCase):
-    def test_put_call_parity_with_dividends(self) -> None:
-        p = PAPER_PARAMETERS
-        call = bsm_price(
-            p.spot, p.strike, p.risk_free_rate, p.dividend_yield,
-            p.volatility, p.maturity, "call"
-        )
-        put = bsm_price(
-            p.spot, p.strike, p.risk_free_rate, p.dividend_yield,
-            p.volatility, p.maturity, "put"
-        )
-        parity = (
-            p.spot * math.exp(-p.dividend_yield * p.maturity)
-            - p.strike * math.exp(-p.risk_free_rate * p.maturity)
-        )
-        self.assertAlmostEqual(call - put, parity, places=10)
+    def test_alpha_is_r_minus_q(self) -> None:
+        self.assertAlmostEqual(risk_neutral_drift(PAPER_PARAMETERS), -0.0218)
 
-    def test_chooser_is_more_valuable_than_either_plain_option(self) -> None:
-        p = PAPER_PARAMETERS
-        chooser = simple_chooser_closed_form(p)
-        call = bsm_price(
-            p.spot, p.strike, p.risk_free_rate, p.dividend_yield,
-            p.volatility, p.maturity, "call"
-        )
-        put = bsm_price(
-            p.spot, p.strike, p.risk_free_rate, p.dividend_yield,
-            p.volatility, p.maturity, "put"
-        )
-        self.assertGreater(chooser, max(call, put))
-
-    def test_optimal_threshold_equalizes_choice_date_values(self) -> None:
-        p = PAPER_PARAMETERS
-        threshold = chooser_decision_threshold(p)
-        remaining = p.maturity - p.choice_time
-        call = bsm_price(
-            threshold, p.strike, p.risk_free_rate, p.dividend_yield,
-            p.volatility, remaining, "call"
-        )
-        put = bsm_price(
-            threshold, p.strike, p.risk_free_rate, p.dividend_yield,
-            p.volatility, remaining, "put"
-        )
-        self.assertAlmostEqual(call, put, places=10)
-        self.assertNotAlmostEqual(threshold, p.strike, places=2)
-
-    def test_monte_carlo_matches_closed_form(self) -> None:
-        p = PAPER_PARAMETERS
-        closed_form = simple_chooser_closed_form(p)
-        result = simulate_chooser(
-            p,
-            number_of_paths=250_000,
-            seed=20210723,
-            choice_rule="optimal",
+    def test_choice_is_based_only_on_choice_stock_and_strike(self) -> None:
+        paths = simulate_paper_paths(
+            PAPER_PARAMETERS,
+            number_of_paths=1_000,
+            seed=7,
             antithetic=True,
         )
-        self.assertLessEqual(
-            abs(result.price - closed_form),
-            3.0 * result.standard_error,
+        expected = np.where(
+            paths["choice_stock"] >= PAPER_PARAMETERS.strike,
+            "CALL",
+            "PUT",
         )
+        np.testing.assert_array_equal(paths["choice"], expected)
+
+    def test_payoff_uses_selected_option(self) -> None:
+        paths = simulate_paper_paths(
+            PAPER_PARAMETERS,
+            number_of_paths=1_000,
+            seed=11,
+            antithetic=True,
+        )
+        expected = np.where(
+            paths["choice"] == "CALL",
+            np.maximum(paths["final_stock"] - PAPER_PARAMETERS.strike, 0.0),
+            np.maximum(PAPER_PARAMETERS.strike - paths["final_stock"], 0.0),
+        )
+        np.testing.assert_allclose(paths["payoff"], expected)
+
+    def test_seed_makes_result_reproducible(self) -> None:
+        first = simulate_paper_chooser(
+            PAPER_PARAMETERS, number_of_paths=10_000, seed=123
+        )
+        second = simulate_paper_chooser(
+            PAPER_PARAMETERS, number_of_paths=10_000, seed=123
+        )
+        self.assertEqual(first, second)
 
     def test_paper_table_payoffs_are_arithmetically_consistent(self) -> None:
         first_stock = [
