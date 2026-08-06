@@ -1,0 +1,52 @@
+{
+  "input_path": "data/processed/chooser_features_model_ready.csv",
+  "output_predictions_path": "week 4 results/bsm_baseline_predictions.csv",
+  "output_metrics_path": "week 4 results/week4_evaluation.json",
+  "options_directory": "data/raw/jpm_options",
+  "market_replication_output_path": "week 4 results/market_replication_prices.csv",
+  "market_evaluation_output_path": "week 4 results/week4_market_evaluation.json",
+  "columns": {
+    "date": "date",
+    "spot": "raw_close",
+    "risk_free_rate": "treasury_1y",
+    "volatility": "realized_vol_20d",
+    "dividend_yield": "dividend_yield_ttm",
+    "vix": "vix_close",
+    "sentiment": "jpm_sentiment_signed",
+    "sentiment_available": "jpm_sentiment_available",
+    "actual_price": "actual_chooser_price"
+  },
+  "parameter_transforms": {
+    "risk_free_rate_divisor": 100.0
+  },
+  "contract": {
+    "strike": 150.0,
+    "choice_time": 0.5,
+    "maturity": 1.0
+  },
+  "regimes": {
+    "high_volatility_quantile": 0.8
+  },
+  "historical_options": {
+    "symbol": "JPM",
+    "start_date": "2021-08-23",
+    "end_date": "2021-12-20",
+    "sample_every_n_trading_days": 5,
+    "max_expiration_gap_days": 10,
+    "max_strike_gap": 10.0,
+    "source": "Alpha Vantage HISTORICAL_OPTIONS (premium)"
+  },
+  "monte_carlo_evaluation": {
+    "start_date": "2018-03-29",
+    "end_date": "2026-07-17",
+    "sample_every_n_trading_days": 21,
+    "include_dates": ["2021-08-23"],
+    "prediction_paths": 500000,
+    "actual_paths": 1000000,
+    "prediction_seed": 20210823,
+    "actual_seed": 20240823,
+    "prediction_antithetic": false,
+    "actual_antithetic": true,
+    "actual_price_definition": "high-path optimal-choice risk-neutral Monte Carlo mean"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "evaluation_status": "complete",
+  "actual_price_definition": "high-path optimal-choice risk-neutral Monte Carlo mean",
+  "important_interpretation": "These metrics measure paper-rule/Monte-Carlo numerical baseline error, not error against an independently observed market transaction.",
+  "observations": 101,
+  "date_range": [
+    "2018-03-29",
+    "2026-07-09"
+  ],
+  "prediction_paths_per_observation": 500000,
+  "actual_paths_per_observation": 1000000,
+  "vix_high_threshold": 24.06,
+  "metrics": {
+    "observations": 101,
+    "mae": 0.04487345302582744,
+    "rmse": 0.0625224306007443,
+    "mean_error": -0.0074581899440445696,
+    "max_absolute_error": 0.19172512353355842,
+    "r_squared": 0.9999980580741886
+  },
+  "metrics_by_volatility_regime": {
+    "high": {
+      "observations": 24,
+      "mae": 0.058379721778394345,
+      "rmse": 0.07720541547891385,
+      "mean_error": -0.009759963651950532,
+      "max_absolute_error": 0.18439592973999197,
+      "r_squared": 0.9999927138686838
+    },
+    "normal": {
+      "observations": 77,
+      "mae": 0.04066370692113126,
+      "rmse": 0.05718030934901678,
+      "mean_error": -0.0067407539831388155,
+      "max_absolute_error": 0.19172512353355842,
+      "r_squared": 0.999998629058308
+    }
+  },
+  "metrics_by_sentiment_coverage": {
+    "available": {
+      "observations": 82,
+      "mae": 0.03470187211887776,
+      "rmse": 0.04571251258128863,
+      "mean_error": -0.010464932783509491,
+      "max_absolute_error": 0.1298788029337885,
+      "r_squared": 0.9999940774530891
+    },
+    "unavailable": {
+      "observations": 19,
+      "mae": 0.08877185483476817,
+      "rmse": 0.10844948254424296,
+      "mean_error": 0.005518279152593514,
+      "max_absolute_error": 0.19172512353355842,
+      "r_squared": 0.9999873635181944
+    }
+  },
+  "mean_actual_mc_standard_error": 0.03460573187798183,
+  "week3_paper_parameter_anchor": {
+    "bsm_prediction": 29.226493982515148,
+    "bsm_prediction_standard_error": 0.04351526025219393,
+    "actual_mc_price": 29.126224178522325,
+    "actual_mc_standard_error": 0.030649839964050428,
+    "actual_mc_ci95_low": 29.066150492192786,
+    "actual_mc_ci95_high": 29.186297864851863,
+    "pricing_error": 0.10026980399282337,
+    "absolute_error": 0.10026980399282337
+  }
+}

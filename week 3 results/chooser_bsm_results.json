@@ -10,13 +10,13 @@
   },
   "alpha": -0.0218,
   "paper_method_monte_carlo": {
-    "price": 29.249388067341993,
-    "standard_error": 0.04352234952502854,
+    "price": 29.226493982515148,
+    "standard_error": 0.04351526025219393,
     "confidence_interval_95": [
-      29.164084262272937,
-      29.33469187241105
+      29.141204072420848,
+      29.311783892609448
     ],
-    "call_choice_fraction": 0.525574,
+    "call_choice_fraction": 0.525316,
     "number_of_paths": 500000,
     "seed": 20210823
   }

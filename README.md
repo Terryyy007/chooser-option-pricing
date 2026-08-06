@@ -2,6 +2,31 @@
 
 This repository contains the data foundation for a chooser-option pricing project using JPM market data, Treasury yields, VIX, and dividends.
 
+## Week 4 BSM performance baseline
+
+Run the supervisor-approved Monte Carlo evaluation:
+
+```bash
+python scripts/evaluate_week4_monte_carlo.py
+```
+
+The Week 3 paper-rule prediction uses 500,000 paths. The reference actual price
+uses 1,000,000 antithetic paths and the optimal no-arbitrage choice boundary.
+The current 101-observation evaluation reports MAE 0.044873 and RMSE 0.062522.
+
+The optional market-replication extension can be run when historical JPM option
+data is available:
+
+```bash
+python scripts/pull_jpm_options.py
+python scripts/evaluate_week4_market_replication.py
+```
+
+The historical-options endpoint requires an Alpha Vantage premium plan. When
+access is unavailable, only this optional market-replication extension remains
+blocked; the supervisor-approved Monte Carlo Week 4 evaluation is complete.
+See `docs/week4_model_validation_report.md` and `docs/week4_weekly_report.md`.
+
 ## Week 3 BSM chooser model
 
 The reusable model reproduces the paper's seeded two-period BSM simulation:

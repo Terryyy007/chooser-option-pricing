@@ -1,0 +1,8 @@
+{
+  "evaluation_status": "blocked_premium_options_data",
+  "observations": 0,
+  "metrics_vs_market_mid": null,
+  "failed_matches": [],
+  "data_source": "Alpha Vantage HISTORICAL_OPTIONS (premium)",
+  "label_definition": "call(K,T2) + exp(-q*(T2-T1))*put(K*,T1)"
+}

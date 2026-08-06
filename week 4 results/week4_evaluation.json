@@ -1,0 +1,47 @@
+{
+  "evaluation_status": "blocked_missing_actual_prices",
+  "ground_truth": {
+    "required_column": "actual_chooser_price",
+    "observed_rows": 0,
+    "note": "No observed chooser-option transaction price is present; MAE/RMSE are intentionally not fabricated."
+  },
+  "data": {
+    "input_rows": 2086,
+    "model_rows": 2086,
+    "dropped_rows": 0,
+    "start_date": "2018-03-29",
+    "end_date": "2026-07-17"
+  },
+  "contract": {
+    "strike": 150.0,
+    "choice_time": 0.5,
+    "maturity": 1.0
+  },
+  "prediction_benchmark": {
+    "mean": 57.646545483917585,
+    "median": 40.306035026056236,
+    "minimum": 11.82687873289856,
+    "maximum": 196.8040484603919
+  },
+  "limitation_diagnostics": {
+    "high_volatility_definition": "VIX >= 80% sample quantile",
+    "vix_threshold": 24.06,
+    "rows_by_volatility_regime": {
+      "normal": 1668,
+      "high": 418
+    },
+    "mean_prediction_by_volatility_regime": {
+      "high": 58.01006366242431,
+      "normal": 57.555448002733044
+    },
+    "rows_by_sentiment_coverage": {
+      "available": 1701,
+      "unavailable": 385
+    },
+    "sentiment_used_by_bsm": false,
+    "sentiment_gap_note": "BSM has no sentiment input; impact cannot be evaluated without observed chooser prices."
+  },
+  "metrics": null,
+  "metrics_by_volatility_regime": null,
+  "metrics_by_sentiment_coverage": null
+}

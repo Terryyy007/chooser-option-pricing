@@ -19,7 +19,7 @@
   "simulation": {
     "number_of_paths": 500000,
     "seed": 20210823,
-    "antithetic": true
+    "antithetic": false
   },
   "validation": {
     "paper_reported_random_seed": null,

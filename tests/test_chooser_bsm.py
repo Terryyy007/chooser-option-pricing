@@ -6,7 +6,11 @@ import numpy as np
 
 from scripts.chooser_bsm import (
     ChooserParameters,
+    european_bsm_price,
+    optimal_choice_threshold,
     risk_neutral_drift,
+    simple_chooser_closed_form,
+    simulate_optimal_chooser,
     simulate_paper_chooser,
     simulate_paper_paths,
 )
@@ -24,6 +28,36 @@ PAPER_PARAMETERS = ChooserParameters(
 
 
 class ChooserBsmTests(unittest.TestCase):
+    def test_optimal_boundary_uses_rates_and_dividends(self) -> None:
+        expected = PAPER_PARAMETERS.strike * np.exp(
+            -(PAPER_PARAMETERS.risk_free_rate - PAPER_PARAMETERS.dividend_yield)
+            * (PAPER_PARAMETERS.maturity - PAPER_PARAMETERS.choice_time)
+        )
+        self.assertAlmostEqual(optimal_choice_threshold(PAPER_PARAMETERS), expected)
+
+    def test_optimal_monte_carlo_agrees_with_closed_form(self) -> None:
+        result = simulate_optimal_chooser(
+            PAPER_PARAMETERS, number_of_paths=200_000, seed=42, antithetic=True
+        )
+        exact = simple_chooser_closed_form(PAPER_PARAMETERS)
+        self.assertLess(abs(result.price - exact), 3 * result.standard_error)
+
+    def test_european_prices_satisfy_put_call_parity(self) -> None:
+        call = european_bsm_price(PAPER_PARAMETERS, "CALL")
+        put = european_bsm_price(PAPER_PARAMETERS, "PUT")
+        expected = (
+            PAPER_PARAMETERS.spot
+            * np.exp(-PAPER_PARAMETERS.dividend_yield * PAPER_PARAMETERS.maturity)
+            - PAPER_PARAMETERS.strike
+            * np.exp(-PAPER_PARAMETERS.risk_free_rate * PAPER_PARAMETERS.maturity)
+        )
+        self.assertAlmostEqual(call - put, expected, places=10)
+
+    def test_simple_chooser_dominates_component_options(self) -> None:
+        chooser = simple_chooser_closed_form(PAPER_PARAMETERS)
+        self.assertGreater(chooser, european_bsm_price(PAPER_PARAMETERS, "CALL"))
+        self.assertGreater(chooser, european_bsm_price(PAPER_PARAMETERS, "PUT"))
+
     def test_alpha_is_r_minus_q(self) -> None:
         self.assertAlmostEqual(risk_neutral_drift(PAPER_PARAMETERS), -0.0218)
 

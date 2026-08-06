@@ -51,10 +51,96 @@ class MonteCarloResult:
     seed: int
 
 
+def _normal_cdf(value: float) -> float:
+    """Standard normal cumulative distribution function without SciPy."""
+    return 0.5 * (1.0 + math.erf(value / math.sqrt(2.0)))
+
+
+def european_bsm_price(
+    parameters: ChooserParameters,
+    option_type: str,
+    maturity: float | None = None,
+    strike: float | None = None,
+) -> float:
+    """Price a dividend-paying European call or put under BSM.
+
+    ``maturity`` and ``strike`` overrides are used by the chooser closed form.
+    All rates and volatilities are decimal values, not percentages.
+    """
+    parameters.validate()
+    tau = parameters.maturity if maturity is None else float(maturity)
+    exercise = parameters.strike if strike is None else float(strike)
+    if tau <= 0:
+        raise ValueError("maturity must be positive")
+    if exercise <= 0:
+        raise ValueError("strike must be positive")
+
+    sigma_sqrt_tau = parameters.volatility * math.sqrt(tau)
+    d1 = (
+        math.log(parameters.spot / exercise)
+        + (
+            parameters.risk_free_rate
+            - parameters.dividend_yield
+            + 0.5 * parameters.volatility**2
+        )
+        * tau
+    ) / sigma_sqrt_tau
+    d2 = d1 - sigma_sqrt_tau
+    discounted_spot = parameters.spot * math.exp(
+        -parameters.dividend_yield * tau
+    )
+    discounted_strike = exercise * math.exp(
+        -parameters.risk_free_rate * tau
+    )
+
+    normalized_type = option_type.upper()
+    if normalized_type == "CALL":
+        return discounted_spot * _normal_cdf(d1) - discounted_strike * _normal_cdf(d2)
+    if normalized_type == "PUT":
+        return discounted_strike * _normal_cdf(-d2) - discounted_spot * _normal_cdf(-d1)
+    raise ValueError("option_type must be CALL or PUT")
+
+
+def simple_chooser_closed_form(parameters: ChooserParameters) -> float:
+    """Return the no-arbitrage value of a simple European chooser option.
+
+    At the choice date the holder compares the remaining-maturity call and put.
+    Put-call parity makes the value equal to a final-maturity call plus a scaled
+    choice-date put. This is a deterministic benchmark for Monte Carlo results.
+    """
+    parameters.validate()
+    remaining_time = parameters.maturity - parameters.choice_time
+    adjusted_strike = parameters.strike * math.exp(
+        -(
+            parameters.risk_free_rate - parameters.dividend_yield
+        )
+        * remaining_time
+    )
+    final_call = european_bsm_price(parameters, "CALL")
+    choice_date_put = european_bsm_price(
+        parameters,
+        "PUT",
+        maturity=parameters.choice_time,
+        strike=adjusted_strike,
+    )
+    return final_call + math.exp(
+        -parameters.dividend_yield * remaining_time
+    ) * choice_date_put
+
+
 def risk_neutral_drift(parameters: ChooserParameters) -> float:
     """Return alpha in the paper's GBM equation."""
     parameters.validate()
     return parameters.risk_free_rate - parameters.dividend_yield
+
+
+def optimal_choice_threshold(parameters: ChooserParameters) -> float:
+    """Stock-price boundary where the remaining call and put have equal value."""
+    parameters.validate()
+    remaining_time = parameters.maturity - parameters.choice_time
+    return parameters.strike * math.exp(
+        -(parameters.risk_free_rate - parameters.dividend_yield) * remaining_time
+    )
 
 
 def simulate_paper_paths(
@@ -136,6 +222,41 @@ def simulate_paper_chooser(
     )
 
 
+def simulate_optimal_chooser(
+    parameters: ChooserParameters,
+    number_of_paths: int = 1_000_000,
+    seed: int = 20240823,
+    antithetic: bool = True,
+) -> MonteCarloResult:
+    """Estimate the chooser value using the no-arbitrage choice boundary.
+
+    This differs from the paper replication only when the adjusted boundary
+    ``K exp(-(r-q)(T2-T1))`` differs from the paper's simplified boundary K.
+    """
+    paths = simulate_paper_paths(
+        parameters,
+        number_of_paths=number_of_paths,
+        seed=seed,
+        antithetic=antithetic,
+    )
+    choose_call = paths["choice_stock"] >= optimal_choice_threshold(parameters)
+    call_payoff = np.maximum(paths["final_stock"] - parameters.strike, 0.0)
+    put_payoff = np.maximum(parameters.strike - paths["final_stock"], 0.0)
+    payoff = np.where(choose_call, call_payoff, put_payoff)
+    discounted = math.exp(-parameters.risk_free_rate * parameters.maturity) * payoff
+    price = float(discounted.mean())
+    standard_error = float(discounted.std(ddof=1) / math.sqrt(number_of_paths))
+    radius = 1.96 * standard_error
+    return MonteCarloResult(
+        price=price,
+        standard_error=standard_error,
+        confidence_interval_95=(price - radius, price + radius),
+        call_choice_fraction=float(np.mean(choose_call)),
+        number_of_paths=number_of_paths,
+        seed=seed,
+    )
+
+
 def load_week3_config(
     path: Path = DEFAULT_CONFIG_PATH,
 ) -> tuple[ChooserParameters, dict]:
@@ -159,6 +280,7 @@ def build_validation_summary(
     return {
         "parameters": asdict(parameters),
         "alpha": risk_neutral_drift(parameters),
+        "closed_form_simple_chooser": simple_chooser_closed_form(parameters),
         "paper_method_monte_carlo": asdict(result),
     }
 
