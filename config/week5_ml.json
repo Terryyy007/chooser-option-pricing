@@ -1,0 +1,90 @@
+{
+  "input_path": "data/processed/chooser_features_model_ready.csv",
+  "model_dataset_path": "data/modeling/week5_model_dataset.csv",
+  "mc_labels_path": "data/modeling/week5_mc_labels.csv",
+  "start_date": "2018-03-29",
+  "end_date": "2024-12-31",
+  "annualization_factor": 252,
+  "volatility_target_horizon": 20,
+  "features": [
+    "daily_return",
+    "log_return",
+    "volume_change",
+    "price_momentum_5d",
+    "price_momentum_20d",
+    "realized_vol_5d",
+    "realized_vol_20d",
+    "realized_vol_60d",
+    "volume_zscore_20d",
+    "vix_close",
+    "vix_change_5d",
+    "jpm_vix_corr_20d",
+    "jpm_vix_corr_60d",
+    "treasury_3m",
+    "treasury_1y",
+    "treasury_10y",
+    "term_spread_10y_3m",
+    "rate_momentum_5d",
+    "dividend_ttm",
+    "dividend_yield_ttm",
+    "jpm_sentiment_score",
+    "jpm_news_count",
+    "jpm_has_news",
+    "jpm_sentiment_available"
+  ],
+  "spot_column": "raw_close",
+  "risk_free_rate_column": "treasury_1y",
+  "risk_free_rate_divisor": 100.0,
+  "dividend_yield_column": "dividend_yield_ttm",
+  "contract": {
+    "strike": 150.0,
+    "choice_time": 0.5,
+    "maturity": 1.0
+  },
+  "split": {
+    "train_fraction": 0.70,
+    "validation_fraction": 0.15,
+    "test_fraction": 0.15,
+    "purge_gap": 20
+  },
+  "monte_carlo": {
+    "number_of_paths": 100000,
+    "seed": 20250823,
+    "antithetic": true,
+    "common_random_numbers": true
+  },
+  "route1": {
+    "model": "RandomForestRegressor",
+    "target_transform": "log",
+    "parameters": {
+      "n_estimators": 600,
+      "max_depth": 8,
+      "min_samples_leaf": 10,
+      "max_features": 0.7,
+      "bootstrap": true,
+      "n_jobs": -1,
+      "random_state": 20250823
+    }
+  },
+  "route2": {
+    "model": "GradientBoostingRegressor",
+    "target_scale": 150.0,
+    "target_transform": "log",
+    "parameters": {
+      "loss": "huber",
+      "learning_rate": 0.03,
+      "n_estimators": 300,
+      "max_depth": 3,
+      "min_samples_leaf": 10,
+      "subsample": 0.8,
+      "random_state": 20250823
+    }
+  },
+  "outputs": {
+    "dataset_manifest": "week 5 results/dataset_manifest.json",
+    "split_manifest": "week 5 results/split_manifest.json",
+    "initial_metrics": "week 5 results/initial_metrics.json",
+    "predictions": "week 5 results/initial_predictions.csv",
+    "models_directory": "week 5 results/models"
+  }
+}

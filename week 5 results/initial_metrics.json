@@ -1,0 +1,34 @@
+{
+  "scope": "Week 5 validation only; test set remains sealed",
+  "train_observations": 1156,
+  "validation_observations": 232,
+  "route1_volatility": {
+    "mae": 0.1320673944621127,
+    "rmse": 0.14124999429998047,
+    "r2": -2.8796987000081895,
+    "qlike": 0.4845492914779948
+  },
+  "price_metrics": {
+    "baseline_current_vol_bsm": {
+      "mae": 4.998928632546688,
+      "rmse": 7.322269427166633,
+      "r2": -0.13059106076978666
+    },
+    "route1_random_forest_plus_bsm": {
+      "mae": 11.897682492259339,
+      "rmse": 12.785908157832209,
+      "r2": -2.4472858637709765
+    },
+    "route2_gradient_boosting": {
+      "mae": 22.61486547692629,
+      "rmse": 23.623883742047045,
+      "r2": -10.768381288065068
+    },
+    "oracle_future_vol_bsm_diagnostic": {
+      "mae": 0.10686683057627767,
+      "rmse": 0.11382606191579775,
+      "r2": 0.9997267893914132
+    }
+  },
+  "mean_mc_standard_error": 0.060815162211537314
+}

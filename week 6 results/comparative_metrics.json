@@ -1,0 +1,55 @@
+{
+  "evaluation_scope": "sealed chronological test set",
+  "train_observations": 1156,
+  "validation_observations": 232,
+  "refit_observations": 1388,
+  "test_observations": 253,
+  "test_date_range": [
+    "2023-11-30",
+    "2024-12-02"
+  ],
+  "route1_best_parameters": {
+    "model__n_estimators": 600,
+    "model__min_samples_leaf": 5,
+    "model__max_features": "sqrt",
+    "model__max_depth": 8
+  },
+  "route2_best_parameters": {
+    "model__subsample": 1.0,
+    "model__n_estimators": 200,
+    "model__min_samples_leaf": 5,
+    "model__max_depth": 2,
+    "model__loss": "huber",
+    "model__learning_rate": 0.01
+  },
+  "route1_volatility": {
+    "mae": 0.06504160875838935,
+    "rmse": 0.08743667482590506,
+    "r2": -0.0662696814365642,
+    "qlike": 0.3525909844301657
+  },
+  "price_metrics": {
+    "baseline_current_vol_bsm": {
+      "mae": 2.680250703850864,
+      "rmse": 3.810392767738893,
+      "r2": 0.9681404440287098
+    },
+    "route1_random_forest_plus_bsm": {
+      "mae": 2.227393280361129,
+      "rmse": 3.322368559838594,
+      "r2": 0.9757787893366281
+    },
+    "route2_gradient_boosting": {
+      "mae": 33.31174975680429,
+      "rmse": 38.41758908903285,
+      "r2": -2.23862336257535
+    },
+    "oracle_future_vol_bsm_diagnostic": {
+      "mae": 0.08426701039212355,
+      "rmse": 0.11078248530139508,
+      "r2": 0.9999730696226917
+    }
+  },
+  "mean_mc_standard_error": 0.13069948380415064,
+  "interpretation": "The oracle uses the realized future volatility and is diagnostic only. All deployable models use information available on the valuation date."
+}

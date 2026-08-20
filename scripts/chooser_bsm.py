@@ -143,6 +143,24 @@ def optimal_choice_threshold(parameters: ChooserParameters) -> float:
     )
 
 
+def generate_antithetic_shocks(
+    number_of_paths: int,
+    seed: int,
+) -> np.ndarray:
+    """Return reproducible two-period standard-normal shocks.
+
+    The same shock matrix can be reused across valuation dates (common random
+    numbers).  This keeps Monte Carlo labels reproducible and reduces noise in
+    cross-date comparisons without changing any single label's distribution.
+    """
+    if number_of_paths < 2:
+        raise ValueError("number_of_paths must be at least 2")
+    rng = np.random.default_rng(seed)
+    half = (number_of_paths + 1) // 2
+    shocks = rng.standard_normal((half, 2))
+    return np.vstack((shocks, -shocks))[:number_of_paths]
+
+
 def simulate_paper_paths(
     parameters: ChooserParameters,
     number_of_paths: int,
@@ -233,15 +251,46 @@ def simulate_optimal_chooser(
     This differs from the paper replication only when the adjusted boundary
     ``K exp(-(r-q)(T2-T1))`` differs from the paper's simplified boundary K.
     """
-    paths = simulate_paper_paths(
-        parameters,
-        number_of_paths=number_of_paths,
-        seed=seed,
-        antithetic=antithetic,
+    if antithetic:
+        shocks = generate_antithetic_shocks(number_of_paths, seed)
+    else:
+        rng = np.random.default_rng(seed)
+        shocks = rng.standard_normal((number_of_paths, 2))
+    return simulate_optimal_chooser_from_shocks(parameters, shocks, seed=seed)
+
+
+def simulate_optimal_chooser_from_shocks(
+    parameters: ChooserParameters,
+    shocks: np.ndarray,
+    seed: int = -1,
+) -> MonteCarloResult:
+    """Price an optimal simple chooser using a supplied shock matrix."""
+    parameters.validate()
+    shock_array = np.asarray(shocks, dtype=float)
+    if shock_array.ndim != 2 or shock_array.shape[1] != 2:
+        raise ValueError("shocks must have shape (number_of_paths, 2)")
+    number_of_paths = int(shock_array.shape[0])
+    if number_of_paths < 2:
+        raise ValueError("at least two shock paths are required")
+
+    first_period = parameters.choice_time
+    second_period = parameters.maturity - parameters.choice_time
+    log_drift = (
+        parameters.risk_free_rate
+        - parameters.dividend_yield
+        - 0.5 * parameters.volatility**2
     )
-    choose_call = paths["choice_stock"] >= optimal_choice_threshold(parameters)
-    call_payoff = np.maximum(paths["final_stock"] - parameters.strike, 0.0)
-    put_payoff = np.maximum(parameters.strike - paths["final_stock"], 0.0)
+    choice_stock = parameters.spot * np.exp(
+        log_drift * first_period
+        + parameters.volatility * math.sqrt(first_period) * shock_array[:, 0]
+    )
+    final_stock = choice_stock * np.exp(
+        log_drift * second_period
+        + parameters.volatility * math.sqrt(second_period) * shock_array[:, 1]
+    )
+    choose_call = choice_stock >= optimal_choice_threshold(parameters)
+    call_payoff = np.maximum(final_stock - parameters.strike, 0.0)
+    put_payoff = np.maximum(parameters.strike - final_stock, 0.0)
     payoff = np.where(choose_call, call_payoff, put_payoff)
     discounted = math.exp(-parameters.risk_free_rate * parameters.maturity) * payoff
     price = float(discounted.mean())

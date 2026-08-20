@@ -1,0 +1,28 @@
+{
+  "method": "chronological_70_15_15_with_purge_gap",
+  "purge_gap_trading_days": 20,
+  "volatility_target_horizon": 20,
+  "total_labeled_rows": 1681,
+  "splits": {
+    "train": {
+      "observations": 1156,
+      "start_date": "2018-03-29",
+      "end_date": "2022-10-28"
+    },
+    "validation": {
+      "observations": 232,
+      "start_date": "2022-11-29",
+      "end_date": "2023-10-31"
+    },
+    "test": {
+      "observations": 253,
+      "start_date": "2023-11-30",
+      "end_date": "2024-12-02"
+    },
+    "purged": {
+      "observations": 40,
+      "start_date": "2022-10-31",
+      "end_date": "2023-11-29"
+    }
+  }
+}

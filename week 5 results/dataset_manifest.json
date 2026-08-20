@@ -1,0 +1,48 @@
+{
+  "source": "data/processed/chooser_features_model_ready.csv",
+  "model_dataset": "data/modeling/week5_model_dataset.csv",
+  "mc_labels": "data/modeling/week5_mc_labels.csv",
+  "observations": 1681,
+  "date_range": [
+    "2018-03-29",
+    "2024-12-02"
+  ],
+  "week2_feature_count": 24,
+  "week2_features": [
+    "daily_return",
+    "log_return",
+    "volume_change",
+    "price_momentum_5d",
+    "price_momentum_20d",
+    "realized_vol_5d",
+    "realized_vol_20d",
+    "realized_vol_60d",
+    "volume_zscore_20d",
+    "vix_close",
+    "vix_change_5d",
+    "jpm_vix_corr_20d",
+    "jpm_vix_corr_60d",
+    "treasury_3m",
+    "treasury_1y",
+    "treasury_10y",
+    "term_spread_10y_3m",
+    "rate_momentum_5d",
+    "dividend_ttm",
+    "dividend_yield_ttm",
+    "jpm_sentiment_score",
+    "jpm_news_count",
+    "jpm_has_news",
+    "jpm_sentiment_available"
+  ],
+  "spot_state_column": "raw_close",
+  "volatility_target": "annualized realized volatility from t+1 through t+20",
+  "price_label": "optimal-choice antithetic Monte Carlo mean",
+  "monte_carlo": {
+    "number_of_paths": 100000,
+    "seed": 20250823,
+    "antithetic": true,
+    "common_random_numbers": true
+  },
+  "mean_mc_standard_error": 0.08887194812114692,
+  "max_mc_standard_error": 0.7643380049575594
+}

@@ -7,10 +7,12 @@ import numpy as np
 from scripts.chooser_bsm import (
     ChooserParameters,
     european_bsm_price,
+    generate_antithetic_shocks,
     optimal_choice_threshold,
     risk_neutral_drift,
     simple_chooser_closed_form,
     simulate_optimal_chooser,
+    simulate_optimal_chooser_from_shocks,
     simulate_paper_chooser,
     simulate_paper_paths,
 )
@@ -41,6 +43,13 @@ class ChooserBsmTests(unittest.TestCase):
         )
         exact = simple_chooser_closed_form(PAPER_PARAMETERS)
         self.assertLess(abs(result.price - exact), 3 * result.standard_error)
+
+    def test_supplied_common_shocks_are_reproducible(self) -> None:
+        shocks = generate_antithetic_shocks(20_000, seed=91)
+        first = simulate_optimal_chooser_from_shocks(PAPER_PARAMETERS, shocks, seed=91)
+        second = simulate_optimal_chooser_from_shocks(PAPER_PARAMETERS, shocks, seed=91)
+        self.assertEqual(first, second)
+        np.testing.assert_allclose(shocks[:10_000], -shocks[10_000:])
 
     def test_european_prices_satisfy_put_call_parity(self) -> None:
         call = european_bsm_price(PAPER_PARAMETERS, "CALL")

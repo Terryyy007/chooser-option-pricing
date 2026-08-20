@@ -2,6 +2,24 @@
 
 This repository contains the data foundation for a chooser-option pricing project using JPM market data, Treasury yields, VIX, and dividends.
 
+## Weeks 5-6 machine-learning models
+
+Generate the daily Monte Carlo labels and initial Week 5 models:
+
+```bash
+python scripts/generate_week5_mc_labels.py
+python scripts/train_week5_models.py
+```
+
+Tune, evaluate, and explain the final Week 6 models:
+
+```bash
+python scripts/tune_week6_models.py
+python scripts/explain_week6_models.py
+```
+
+Route 1 uses Random Forest to forecast future 20-day realized volatility and passes that forecast to the BSM simple-chooser model. Route 2 uses Gradient Boosting to predict the optimal-boundary Monte Carlo price directly. The sealed Week 6 test selected Route 1: MAE 2.2274, RMSE 3.3224, and R2 0.9758. See `docs/week5_weekly_report.md` and `docs/week6_weekly_report.md` for deliverables and file locations.
+
 ## Week 4 BSM performance baseline
 
 Run the supervisor-approved Monte Carlo evaluation:

@@ -3,3 +3,7 @@ numpy>=1.26.0
 requests>=2.31.0
 efinance>=0.5.8
 jupyter>=1.0.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+matplotlib>=3.8.0
+shap>=0.46.0
