@@ -278,12 +278,16 @@ def fetch_jpm_news_sentiment_from_alpha_vantage() -> tuple[pd.DataFrame, dict]:
         "apikey": api_key,
     }
     response = None
+    payload = None
+    # The free Alpha Vantage tier enforces a per-second burst limit. Dividends
+    # are requested immediately before news in the full pipeline, so leave a
+    # small gap and retry only explicit throttling responses.
+    time.sleep(1.2)
     for attempt in range(1, 5):
         try:
             response = requests.get(
                 ALPHA_VANTAGE_URL, params=request_params, timeout=60
             )
-            break
         except requests.RequestException as exc:
             if attempt == 4:
                 raise RuntimeError(
@@ -293,13 +297,25 @@ def fetch_jpm_news_sentiment_from_alpha_vantage() -> tuple[pd.DataFrame, dict]:
             delay = attempt * 5
             print(f"    Connection attempt {attempt} failed; retrying in {delay}s...")
             time.sleep(delay)
+            continue
+        if response.ok:
+            payload = response.json()
+            throttle_message = (
+                payload.get("Information") or payload.get("Note") or ""
+            )
+            if "sparingly" in str(throttle_message).lower() and attempt < 4:
+                delay = attempt * 2
+                print(f"    API rate limit reached; retrying in {delay}s...")
+                time.sleep(delay)
+                continue
+        break
     if response is None:
         raise RuntimeError("Alpha Vantage NEWS_SENTIMENT returned no response")
     if not response.ok:
         raise RuntimeError(
             f"Alpha Vantage NEWS_SENTIMENT HTTP status {response.status_code}"
         )
-    payload = response.json()
+    payload = payload if payload is not None else response.json()
     error = (
         payload.get("Error Message")
         or payload.get("Information")

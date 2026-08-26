@@ -1,0 +1,21 @@
+{
+  "week3_config_path": "config/week3_bsm_chooser.json",
+  "week5_config_path": "config/week5_ml.json",
+  "week6_config_path": "config/week6_tuning.json",
+  "baseline_feature_statistic": "development_median",
+  "sensitivity_quantiles": [0.10, 0.25, 0.50, 0.75, 0.90],
+  "stress_test": {
+    "volatility_multiplier": 1.5,
+    "volatility_features": ["realized_vol_5d", "realized_vol_20d", "realized_vol_60d", "vix_close"],
+    "rate_hike_basis_points": 200,
+    "rate_level_features": ["treasury_3m", "treasury_1y", "treasury_10y"]
+  },
+  "outputs": {
+    "sensitivity_csv": "week 7 results/sensitivity_analysis.csv",
+    "sensitivity_summary_csv": "week 7 results/sensitivity_summary.csv",
+    "stress_csv": "week 7 results/stress_test.csv",
+    "summary_json": "week 7 results/week7_summary.json",
+    "plots_directory": "week 7 results/plots",
+    "refresh_status": "week 7 results/data_refresh_status.json"
+  }
+}

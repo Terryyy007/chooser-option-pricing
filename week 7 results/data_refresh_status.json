@@ -1,0 +1,8 @@
+{
+  "status": "cached_ready",
+  "finished_at_utc": "2026-08-26T15:47:02.497015+00:00",
+  "mode": "cached",
+  "latest_processed_date": "2024-12-02",
+  "processed_dataset": "data\\modeling\\week5_model_dataset.csv",
+  "network_requests": 0
+}

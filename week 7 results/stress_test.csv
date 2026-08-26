@@ -1,0 +1,3 @@
+scenario,volatility_multiplier,rate_hike_basis_points,pricing_rate,predicted_volatility,option_price,price_change,price_change_pct
+paper_parameter_baseline,1.0,0,0.0015,0.20747607920576283,21.534596516269698,0.0,0.0
+joint_volatility_spike_and_rate_hike,1.5,200,0.021500000000000002,0.25015613727919156,25.995641812195295,4.461045295925597,20.715713398926304

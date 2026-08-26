@@ -1,0 +1,134 @@
+{
+  "status": "complete",
+  "analysis_scope": "Week 6 selected Route 1 input-impact analysis; not model-accuracy evaluation",
+  "model": "route1_random_forest_final.pkl -> predicted volatility -> BSM simple chooser",
+  "contract_parameters_fixed_to_paper": {
+    "spot": 156.7,
+    "strike": 150.0,
+    "risk_free_rate": 0.0015,
+    "dividend_yield": 0.0233,
+    "volatility": 0.282,
+    "choice_time": 0.5,
+    "maturity": 1.0
+  },
+  "baseline_features": "median of train + validation only",
+  "sensitivity_method": "one feature at a time at development-set P10/P25/P50/P75/P90",
+  "features_tested": [
+    "daily_return",
+    "log_return",
+    "volume_change",
+    "price_momentum_5d",
+    "price_momentum_20d",
+    "realized_vol_5d",
+    "realized_vol_20d",
+    "realized_vol_60d",
+    "volume_zscore_20d",
+    "vix_close",
+    "vix_change_5d",
+    "jpm_vix_corr_20d",
+    "jpm_vix_corr_60d",
+    "treasury_3m",
+    "treasury_1y",
+    "treasury_10y",
+    "term_spread_10y_3m",
+    "rate_momentum_5d",
+    "dividend_ttm",
+    "dividend_yield_ttm",
+    "jpm_sentiment_score",
+    "jpm_news_count",
+    "jpm_has_news",
+    "jpm_sentiment_available"
+  ],
+  "base_predicted_volatility": 0.20747607920576283,
+  "base_option_price": 21.534596516269698,
+  "joint_stress": {
+    "volatility_input_multiplier": 1.5,
+    "rate_hike_basis_points": 200,
+    "predicted_volatility": 0.25015613727919156,
+    "option_price": 25.995641812195295,
+    "price_change": 4.461045295925597,
+    "price_change_pct": 20.715713398926304
+  },
+  "most_price_sensitive_features": [
+    {
+      "feature": "treasury_1y",
+      "minimum_option_price": 21.534596516269698,
+      "maximum_option_price": 24.934910373267037,
+      "price_range": 3.4003138569973395,
+      "maximum_absolute_price_change": 3.4003138569973395,
+      "maximum_absolute_price_change_pct": 15.790004955181548
+    },
+    {
+      "feature": "vix_close",
+      "minimum_option_price": 19.55936722845474,
+      "maximum_option_price": 24.76865113139106,
+      "price_range": 5.2092839029363205,
+      "maximum_absolute_price_change": 3.2340546151213623,
+      "maximum_absolute_price_change_pct": 15.017948502903167
+    },
+    {
+      "feature": "treasury_10y",
+      "minimum_option_price": 21.534596516269698,
+      "maximum_option_price": 24.75583611474581,
+      "price_range": 3.2212395984761137,
+      "maximum_absolute_price_change": 3.2212395984761137,
+      "maximum_absolute_price_change_pct": 14.95843953260243
+    },
+    {
+      "feature": "dividend_yield_ttm",
+      "minimum_option_price": 21.534596516269698,
+      "maximum_option_price": 23.884397618451118,
+      "price_range": 2.34980110218142,
+      "maximum_absolute_price_change": 2.34980110218142,
+      "maximum_absolute_price_change_pct": 10.911748917172016
+    },
+    {
+      "feature": "treasury_3m",
+      "minimum_option_price": 21.472480783755234,
+      "maximum_option_price": 23.138473656469266,
+      "price_range": 1.6659928727140318,
+      "maximum_absolute_price_change": 1.6038771401995682,
+      "maximum_absolute_price_change_pct": 7.447908944975201
+    },
+    {
+      "feature": "term_spread_10y_3m",
+      "minimum_option_price": 20.44557387305929,
+      "maximum_option_price": 22.21739058058739,
+      "price_range": 1.771816707528103,
+      "maximum_absolute_price_change": 1.0890226432104093,
+      "maximum_absolute_price_change_pct": 5.057084038642823
+    },
+    {
+      "feature": "realized_vol_60d",
+      "minimum_option_price": 21.534596516269698,
+      "maximum_option_price": 22.50755429099853,
+      "price_range": 0.9729577747288332,
+      "maximum_absolute_price_change": 0.9729577747288332,
+      "maximum_absolute_price_change_pct": 4.518114718303412
+    },
+    {
+      "feature": "realized_vol_20d",
+      "minimum_option_price": 21.338434198246443,
+      "maximum_option_price": 22.395758226090358,
+      "price_range": 1.057324027843915,
+      "maximum_absolute_price_change": 0.8611617098206601,
+      "maximum_absolute_price_change_pct": 3.998968400313596
+    },
+    {
+      "feature": "dividend_ttm",
+      "minimum_option_price": 20.747256450923352,
+      "maximum_option_price": 21.823393987402035,
+      "price_range": 1.076137536478683,
+      "maximum_absolute_price_change": 0.7873400653463456,
+      "maximum_absolute_price_change_pct": 3.6561635355066846
+    },
+    {
+      "feature": "price_momentum_20d",
+      "minimum_option_price": 21.09741006277922,
+      "maximum_option_price": 22.147973963996574,
+      "price_range": 1.0505639012173553,
+      "maximum_absolute_price_change": 0.6133774477268759,
+      "maximum_absolute_price_change_pct": 2.848334990922452
+    }
+  ]
+}
