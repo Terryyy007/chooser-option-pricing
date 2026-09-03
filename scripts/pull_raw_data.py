@@ -501,7 +501,7 @@ def save_data_window_manifest() -> None:
     manifest = {
         "start_date": START_DATE,
         "end_date": END_DATE,
-        "end_date_policy": "latest completed Friday after 18:00 America/New_York",
+        "end_date_policy": "latest completed trading weekday after 18:00 America/New_York",
         "price_source": PRICE_SOURCE_USED,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
     }

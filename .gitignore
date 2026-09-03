@@ -1,6 +1,7 @@
 .env
 .venv/
 .venv_sys/
+.venv-week7/
 data/raw/
 data/processed/
 __pycache__/

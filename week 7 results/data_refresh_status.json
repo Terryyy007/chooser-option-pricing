@@ -1,8 +1,28 @@
 {
-  "status": "cached_ready",
-  "finished_at_utc": "2026-08-26T15:47:02.497015+00:00",
-  "mode": "cached",
-  "latest_processed_date": "2024-12-02",
-  "processed_dataset": "data\\modeling\\week5_model_dataset.csv",
-  "network_requests": 0
+  "status": "success",
+  "started_at_utc": "2026-09-03T00:07:49.414408+00:00",
+  "attempted_at_utc": "2026-09-03T00:07:49.414408+00:00",
+  "refresh_mode": "automatic",
+  "target_market_date": "2026-09-02",
+  "requested_steps": [
+    "pull_raw_data.py",
+    "preprocess_data.py"
+  ],
+  "finished_at_utc": "2026-09-03T00:07:58.869789+00:00",
+  "active_source": "processed",
+  "latest_processed_date": "2026-09-02",
+  "actual_valuation_date": "2026-09-02",
+  "processed_dataset": "data\\processed\\chooser_features_model_ready.csv",
+  "steps": [
+    {
+      "script": "pull_raw_data.py",
+      "return_code": 0,
+      "log_tail": "Downloading JPM unadjusted prices from efinance...\nSaved 2,179 rows -> data\\raw\\jpm_prices.csv\nDownloading JPM forward-adjusted prices from efinance...\nSaved 2,179 rows -> data\\raw\\jpm_prices_adjusted.csv\nDownloading JPM dividends from Alpha Vantage...\nSaved 35 rows -> data\\raw\\jpm_dividends.csv\nDownloading JPM news sentiment from Alpha Vantage...\n  News window 2026-08-27 to 2026-09-02...\nSaved 502 rows -> data\\raw\\jpm_news_sentiment.csv\nSaved news coverage -> data\\raw\\jpm_news_coverage.json\nDownloading Treasury rates and VIX from FRED...\nSaved 2,262 rows -> data\\raw\\treasury_rates.csv\nSaved 2,262 rows -> data\\raw\\vix.csv\nSaved data window -> data\\raw\\data_window.json\n\nRaw data pull complete for 2018-01-01 through 2026-09-02.\nNext step: inspect missing values and date alignment in a notebook."
+    },
+    {
+      "script": "preprocess_data.py",
+      "return_code": 0,
+      "log_tail": "Saved 2,179 aligned rows -> data\\processed\\chooser_features_full.csv\nSaved 2,119 model-ready rows -> data\\processed\\chooser_features_model_ready.csv\nCreated 24 features; quality checks passed."
+    }
+  ]
 }

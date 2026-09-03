@@ -1,8 +1,9 @@
 {
   "status": "complete",
-  "analysis_scope": "Week 6 selected Route 1 input-impact analysis; not model-accuracy evaluation",
-  "model": "route1_random_forest_final.pkl -> predicted volatility -> BSM simple chooser",
-  "contract_parameters_fixed_to_paper": {
+  "analysis_scope": "Week 6 selected Route 1 sensitivity plus leakage-safe historical worst-case evaluation",
+  "sensitivity_model": "saved Week 6 final Route 1 model -> predicted volatility -> fixed-contract BSM simple chooser",
+  "worst_case_model": "Week 6 selected Route 1 structure and tuned hyperparameters, expanding monthly walk-forward refits",
+  "contract_parameters_fixed_to_paper_for_sensitivity_only": {
     "spot": 156.7,
     "strike": 150.0,
     "risk_free_rate": 0.0015,
@@ -11,7 +12,7 @@
     "choice_time": 0.5,
     "maturity": 1.0
   },
-  "baseline_features": "median of train + validation only",
+  "sensitivity_baseline_features": "median of train + validation only",
   "sensitivity_method": "one feature at a time at development-set P10/P25/P50/P75/P90",
   "features_tested": [
     "daily_return",
@@ -41,46 +42,192 @@
   ],
   "base_predicted_volatility": 0.20747607920576283,
   "base_option_price": 21.534596516269698,
-  "joint_stress": {
-    "volatility_input_multiplier": 1.5,
-    "rate_hike_basis_points": 200,
-    "predicted_volatility": 0.25015613727919156,
-    "option_price": 25.995641812195295,
-    "price_change": 4.461045295925597,
-    "price_change_pct": 20.715713398926304
+  "worst_case_rules": {
+    "volatility_spike": "vix_change_5d >= 0.50",
+    "rate_spike": "treasury_1y minus trailing 126-trading-day low >= 2.00 percentage points",
+    "volatility_event_merge_gap_trading_days": 10
   },
+  "walk_forward": {
+    "refit_frequency": "monthly for months containing an event",
+    "purge_gap_trading_days": 20,
+    "minimum_training_observations": 252,
+    "eligible_dates": 153,
+    "excluded_dates": 2
+  },
+  "volatility_event_ranges": [
+    {
+      "event_id": "V001",
+      "start_date": "2018-10-10",
+      "end_date": "2018-10-11",
+      "observations": 2
+    },
+    {
+      "event_id": "V002",
+      "start_date": "2019-08-05",
+      "end_date": "2019-08-05",
+      "observations": 1
+    },
+    {
+      "event_id": "V003",
+      "start_date": "2020-01-27",
+      "end_date": "2020-01-27",
+      "observations": 1
+    },
+    {
+      "event_id": "V004",
+      "start_date": "2020-02-24",
+      "end_date": "2020-03-17",
+      "observations": 10
+    },
+    {
+      "event_id": "V005",
+      "start_date": "2020-06-11",
+      "end_date": "2020-06-11",
+      "observations": 1
+    },
+    {
+      "event_id": "V006",
+      "start_date": "2021-01-27",
+      "end_date": "2021-01-29",
+      "observations": 2
+    },
+    {
+      "event_id": "V007",
+      "start_date": "2021-11-26",
+      "end_date": "2021-12-02",
+      "observations": 3
+    },
+    {
+      "event_id": "V008",
+      "start_date": "2022-01-24",
+      "end_date": "2022-01-24",
+      "observations": 1
+    },
+    {
+      "event_id": "V009",
+      "start_date": "2022-04-26",
+      "end_date": "2022-04-27",
+      "observations": 2
+    },
+    {
+      "event_id": "V010",
+      "start_date": "2024-08-05",
+      "end_date": "2024-08-07",
+      "observations": 3
+    }
+  ],
+  "rate_event_ranges": [
+    {
+      "event_id": "R001",
+      "start_date": "2022-05-03",
+      "end_date": "2022-05-03",
+      "observations": 1
+    },
+    {
+      "event_id": "R002",
+      "start_date": "2022-06-08",
+      "end_date": "2022-12-08",
+      "observations": 128
+    }
+  ],
+  "worst_case_performance": [
+    {
+      "group": "all_worst_case_dates",
+      "observations": 153,
+      "events": 11,
+      "start_date": "2019-08-05",
+      "end_date": "2024-08-07",
+      "route1_volatility_mae": 0.12299352256416406,
+      "baseline_volatility_mae": 0.11651007570156993,
+      "route1_volatility_rmse": 0.27162503966752616,
+      "baseline_volatility_rmse": 0.22449076688830674,
+      "route1_volatility_qlike": 2.343727635454676,
+      "baseline_volatility_qlike": 0.9294824823350584,
+      "route1_price_mae": 7.597964068955479,
+      "baseline_price_mae": 7.465147061026411,
+      "route1_price_rmse": 17.918444436234108,
+      "baseline_price_rmse": 16.71035665102377,
+      "route1_price_r2": 0.2091169284837484,
+      "baseline_price_r2": 0.31216683927107447,
+      "route1_price_mae_improvement_pct": -1.779161305776162,
+      "route1_price_rmse_improvement_pct": -7.229575109854548
+    },
+    {
+      "group": "volatility_spike",
+      "observations": 24,
+      "events": 9,
+      "start_date": "2019-08-05",
+      "end_date": "2024-08-07",
+      "route1_volatility_mae": 0.48039947013607903,
+      "baseline_volatility_mae": 0.3584982886983221,
+      "route1_volatility_rmse": 0.6657293989231731,
+      "baseline_volatility_rmse": 0.5264286964092849,
+      "route1_volatility_qlike": 14.280020588557376,
+      "baseline_volatility_qlike": 4.9804277445634515,
+      "route1_price_mae": 29.584235777688036,
+      "baseline_price_mae": 25.246875327222856,
+      "route1_price_rmse": 43.86495477154327,
+      "baseline_price_rmse": 40.184988223340866,
+      "route1_price_r2": -0.3866168306726969,
+      "baseline_price_r2": -0.16372077179068079,
+      "route1_price_mae_improvement_pct": -17.17979113949341,
+      "route1_price_rmse_improvement_pct": -9.157565327006731
+    },
+    {
+      "group": "rate_spike",
+      "observations": 129,
+      "events": 2,
+      "start_date": "2022-05-03",
+      "end_date": "2022-12-08",
+      "route1_volatility_mae": 0.05649939278334268,
+      "baseline_volatility_mae": 0.07148901281845324,
+      "route1_volatility_rmse": 0.07107533019314374,
+      "baseline_volatility_rmse": 0.0906288041508125,
+      "route1_volatility_qlike": 0.12302196976115069,
+      "baseline_volatility_qlike": 0.17581824750186878,
+      "route1_price_mae": 3.507494913842445,
+      "baseline_price_mae": 4.156918546385211,
+      "route1_price_rmse": 4.777683453595223,
+      "baseline_price_rmse": 5.54552147304634,
+      "route1_price_r2": 0.6890988038433047,
+      "baseline_price_r2": 0.581136582973144,
+      "route1_price_mae_improvement_pct": 15.622717291573926,
+      "route1_price_rmse_improvement_pct": 13.846092259910003
+    }
+  ],
+  "price_label_caveat": "actual_mc_price is the project's Monte Carlo simulation label, not an observed market transaction price",
   "most_price_sensitive_features": [
     {
       "feature": "treasury_1y",
       "minimum_option_price": 21.534596516269698,
-      "maximum_option_price": 24.934910373267037,
-      "price_range": 3.4003138569973395,
-      "maximum_absolute_price_change": 3.4003138569973395,
-      "maximum_absolute_price_change_pct": 15.790004955181548
+      "maximum_option_price": 24.934910373267027,
+      "price_range": 3.400313856997329,
+      "maximum_absolute_price_change": 3.400313856997329,
+      "maximum_absolute_price_change_pct": 15.790004955181502
     },
     {
       "feature": "vix_close",
-      "minimum_option_price": 19.55936722845474,
+      "minimum_option_price": 19.559367228454754,
       "maximum_option_price": 24.76865113139106,
-      "price_range": 5.2092839029363205,
+      "price_range": 5.209283902936306,
       "maximum_absolute_price_change": 3.2340546151213623,
       "maximum_absolute_price_change_pct": 15.017948502903167
     },
     {
       "feature": "treasury_10y",
       "minimum_option_price": 21.534596516269698,
-      "maximum_option_price": 24.75583611474581,
-      "price_range": 3.2212395984761137,
-      "maximum_absolute_price_change": 3.2212395984761137,
-      "maximum_absolute_price_change_pct": 14.95843953260243
+      "maximum_option_price": 24.755836114745826,
+      "price_range": 3.221239598476128,
+      "maximum_absolute_price_change": 3.221239598476128,
+      "maximum_absolute_price_change_pct": 14.958439532602497
     },
     {
       "feature": "dividend_yield_ttm",
       "minimum_option_price": 21.534596516269698,
-      "maximum_option_price": 23.884397618451118,
-      "price_range": 2.34980110218142,
-      "maximum_absolute_price_change": 2.34980110218142,
-      "maximum_absolute_price_change_pct": 10.911748917172016
+      "maximum_option_price": 23.884397618451132,
+      "price_range": 2.3498011021814342,
+      "maximum_absolute_price_change": 2.3498011021814342,
+      "maximum_absolute_price_change_pct": 10.911748917172082
     },
     {
       "feature": "treasury_3m",
@@ -92,11 +239,11 @@
     },
     {
       "feature": "term_spread_10y_3m",
-      "minimum_option_price": 20.44557387305929,
+      "minimum_option_price": 20.445573873059274,
       "maximum_option_price": 22.21739058058739,
-      "price_range": 1.771816707528103,
-      "maximum_absolute_price_change": 1.0890226432104093,
-      "maximum_absolute_price_change_pct": 5.057084038642823
+      "price_range": 1.7718167075281173,
+      "maximum_absolute_price_change": 1.0890226432104235,
+      "maximum_absolute_price_change_pct": 5.0570840386428895
     },
     {
       "feature": "realized_vol_60d",
@@ -108,25 +255,25 @@
     },
     {
       "feature": "realized_vol_20d",
-      "minimum_option_price": 21.338434198246443,
-      "maximum_option_price": 22.395758226090358,
-      "price_range": 1.057324027843915,
-      "maximum_absolute_price_change": 0.8611617098206601,
-      "maximum_absolute_price_change_pct": 3.998968400313596
+      "minimum_option_price": 21.33843419824645,
+      "maximum_option_price": 22.395758226090372,
+      "price_range": 1.0573240278439222,
+      "maximum_absolute_price_change": 0.8611617098206743,
+      "maximum_absolute_price_change_pct": 3.9989684003136627
     },
     {
       "feature": "dividend_ttm",
-      "minimum_option_price": 20.747256450923352,
+      "minimum_option_price": 20.747256450923338,
       "maximum_option_price": 21.823393987402035,
-      "price_range": 1.076137536478683,
-      "maximum_absolute_price_change": 0.7873400653463456,
-      "maximum_absolute_price_change_pct": 3.6561635355066846
+      "price_range": 1.0761375364786971,
+      "maximum_absolute_price_change": 0.7873400653463598,
+      "maximum_absolute_price_change_pct": 3.656163535506751
     },
     {
       "feature": "price_momentum_20d",
-      "minimum_option_price": 21.09741006277922,
+      "minimum_option_price": 21.097410062779232,
       "maximum_option_price": 22.147973963996574,
-      "price_range": 1.0505639012173553,
+      "price_range": 1.0505639012173411,
       "maximum_absolute_price_change": 0.6133774477268759,
       "maximum_absolute_price_change_pct": 2.848334990922452
     }

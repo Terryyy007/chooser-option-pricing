@@ -2,7 +2,7 @@
 
 基于真实市场数据、Black-Scholes-Merton（BSM）、Monte Carlo 与机器学习的 JPMorgan 简单欧式 Chooser Option 定价研究。
 
-> **项目状态：** 已完成 PDF 项目计划中的 Week 1-6，包括数据管道、特征工程、BSM 复现与验证、Monte Carlo 基准、两条机器学习路线、时间序列调参与 SHAP 解释。Week 7-8 的压力测试、实时定价应用和最终展示仍属于后续路线图。
+> **项目状态：** 已完成 PDF 项目计划中的 Week 1-7，包括数据管道、特征工程、BSM 复现与验证、Monte Carlo 基准、两条机器学习路线、时间序列调参与 SHAP 解释，以及历史 worst-case 分析、Streamlit 原型和真实数据刷新。Week 8 的最终展示仍属于后续路线图。
 
 ## 目录
 
@@ -378,13 +378,13 @@ python scripts\explain_week6_models.py
 
 输出 `week 6 results/feature_importance.csv` 以及两条路线的 SHAP bar/beeswarm 图。
 
-### 9. Week 7 第一部分：敏感性与联合压力测试
+### 9. Week 7 第一部分：敏感性与历史 worst-case 测试
 
 ```powershell
 python scripts\analyze_week7.py
 ```
 
-该分析固定论文合约参数，使用 Week 6 最终 Route 1 模型，对 24 个输入特征逐一进行 P10/P25/P50/P75/P90 扰动，并同时施加 50% 波动率输入上升和 200 bp 利率上升。它衡量模型报价对输入和极端情景的反应，不是新的准确率评估。
+该分析包含两部分。单变量敏感性部分固定论文合约参数，使用 Week 6 最终 Route 1 模型，对 24 个输入特征逐一进行 P10/P25/P50/P75/P90 扰动。历史 worst-case 部分从真实数据筛选 VIX 五日涨幅至少 50% 的日期，以及 1 年期美债收益率较过去 126 个交易日低点上升至少 200 bp 的日期；它锁定 Week 6 选定的 Random Forest 结构和超参数，使用带 20 日 purge gap 的月度 expanding-window 复训，将 Route 1 与 current-vol BSM 进行无前视偏差比较。
 
 ### 10. Week 7 Streamlit 工具与真实数据刷新
 
@@ -392,9 +392,11 @@ python scripts\analyze_week7.py
 python -m streamlit run app.py
 ```
 
-应用默认使用论文合约参数，展示 Route 1 波动率预测、chooser price、市场特征快照、敏感性和联合压力结果。应用优先读取实时刷新生成的 `data/processed/chooser_features_model_ready.csv`，未刷新时回退到已有建模数据。
+应用把论文滚动合约固定为 `K=150`、`T1=0.5`、`T2=1.0`。每天首次启动会检查一次最新完整交易日数据：纽约时间工作日 18:00 后目标为当天，否则回退一个工作日，周末回退至星期五。实际 valuation date 取最新完整特征行；spot、1 年期 Treasury、股息率和 24 个模型特征严格来自同一行，再由 Route 1 预测未来 20 日波动率并输入 BSM chooser 定价。刷新失败时继续使用最近可用数据并显示警告。
 
-默认使用缓存的真实历史市场数据且不调用 API：
+默认关闭 Manual override；开启后只能覆盖 spot、rate 和 dividend yield，并把结果标记为 scenario quote，不改变论文合约或模型特征。敏感性与 historical worst-case 面板仍展示预计算研究结果。
+
+如需强制切换到缓存的建模数据且不调用 API：
 
 ```powershell
 python scripts\refresh_week7_data.py --use-cached
@@ -406,7 +408,7 @@ python scripts\refresh_week7_data.py --use-cached
 python scripts\refresh_week7_data.py
 ```
 
-该命令复用已有下载与预处理管道，并把状态、最新数据日期和日志摘要保存到 `week 7 results/data_refresh_status.json`。运行前需在 `.env` 中配置真实 FRED 与 Alpha Vantage Key。
+该手动命令会绕过每日自动尝试限制，复用已有下载与预处理管道，并把目标日期、实际数据日期、刷新模式、步骤结果、失败原因和日志摘要保存到 `week 7 results/data_refresh_status.json`。运行前需在被 Git 忽略的 `.env` 中配置真实 FRED 与 Alpha Vantage Key；`.env.example` 仅含占位符。
 
 ## 项目结构
 
@@ -430,7 +432,7 @@ chooser-option-pricing/
 │   ├── train_week5_models.py           # 初始 RF/GBDT
 │   ├── tune_week6_models.py            # 调参与 sealed test
 │   ├── explain_week6_models.py         # SHAP 输出
-│   ├── analyze_week7.py                # Route 1 敏感性与联合压力测试
+│   ├── analyze_week7.py                # Route 1 敏感性与历史 worst-case 测试
 │   ├── week7_app_support.py             # Streamlit 数据与定价辅助函数
 │   └── refresh_week7_data.py            # 真实数据刷新与状态记录
 ├── app.py                               # Week 7 Streamlit 原型
@@ -439,7 +441,7 @@ chooser-option-pricing/
 ├── week 4 results/                     # 基准结果
 ├── week 5 results/                     # 初始模型与清单
 ├── week 6 results/                     # 最终模型、指标与图表
-├── week 7 results/                     # 敏感性、压力测试与图表
+├── week 7 results/                     # 敏感性、历史 worst-case 结果与图表
 ├── .env.example
 ├── requirements.txt
 └── README.md
@@ -456,7 +458,7 @@ chooser-option-pricing/
 | `config/week4_baseline.json` | 合约、MC 评估、状态和市场复制参数 |
 | `config/week5_ml.json` | 特征、标签、时序划分、初始模型 |
 | `config/week6_tuning.json` | TimeSeriesSplit、搜索空间和输出路径 |
-| `config/week7_analysis.json` | Route 1 单变量敏感性、联合压力情景和输出路径 |
+| `config/week7_analysis.json` | Route 1 单变量敏感性、历史极端事件规则和输出路径 |
 
 不同脚本会重写对应结果文件。若需保留实验，请先复制结果目录，并记录 Git commit、配置和数据截止日。
 
@@ -505,7 +507,7 @@ python --version
 
 ## 局限性与正确解读
 
-1. **不是实盘报价系统。** 尚无 Week 7-8 规划中的 Streamlit/FastAPI、实时双模型报价、情景面板或服务监控。
+1. **不是盘中实时报价系统。** 当前 Streamlit 使用最新完整日频数据进行每日重估，仅为研究原型，尚无生产级 API 或服务监控。
 2. **`actual_mc_price` 不是市场成交价。** 它是风险中性 GBM 下的最优边界 MC 均值。
 3. **固定合约跨多年。** 执行价始终为 150 USD，长期价格变化改变 moneyness，并让直接树模型面临外推问题。
 4. **波动率代理有限。** 实现波动率和 VIX 不能替代完整隐含波动率曲面。
@@ -521,7 +523,7 @@ python --version
 
 ### Week 7：高级分析与工具原型
 
-- 50% 波动率上升、200 bp 利率上升等压力情景
+- 基于真实历史日期的 50% VIX spike 与累计 200 bp rate spike 检验
 - 对 spot、strike、maturity、choice time、rate、dividend、volatility 的敏感性分析
 - 更完整的情绪与 VIX 影响分析
 - Streamlit 或 FastAPI 原型

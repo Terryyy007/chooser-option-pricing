@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chooser Option Pricing - Week 1 to Week 6</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #596579;
+      --line: #cbd5e1;
+      --paper: #f4f7fb;
+      --blue: #2563eb;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --violet: #7c3aed;
+      --rose: #be123c;
+      --green: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
+      line-height: 1.45;
+    }
+    main { width: 1680px; margin: 0 auto; padding: 64px 72px 80px; }
+    header {
+      padding: 44px 52px;
+      border-radius: 28px;
+      color: white;
+      background: linear-gradient(125deg, #172554, #1d4ed8 58%, #0f766e);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
+    }
+    h1 { margin: 0 0 12px; font-size: 48px; letter-spacing: -.6px; }
+    header p { margin: 0; font-size: 23px; color: #dbeafe; }
+    .thesis {
+      margin: 26px 0 24px;
+      padding: 24px 30px;
+      background: white;
+      border: 1px solid #dbe3ef;
+      border-left: 8px solid var(--blue);
+      border-radius: 18px;
+      font-size: 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .07);
+    }
+    .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 24px 0 34px; }
+    .phase { padding: 20px 24px; border-radius: 16px; color: white; font-weight: 700; font-size: 21px; }
+    .phase small { display: block; margin-top: 5px; font-size: 16px; font-weight: 500; opacity: .88; }
+    .phase.data { background: #0f766e; }
+    .phase.price { background: #b45309; }
+    .phase.ml { background: #7c3aed; }
+    .week {
+      position: relative;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 28px;
+      padding: 30px;
+      background: white;
+      border: 1px solid #dbe3ef;
+      border-radius: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, .08);
+    }
+    .week-label { padding: 25px 24px; border-radius: 18px; color: white; }
+    .week-label h2 { margin: 0 0 8px; font-size: 34px; }
+    .week-label p { margin: 0; font-size: 19px; font-weight: 700; }
+    .week-label .goal { margin-top: 18px; font-size: 16px; font-weight: 500; opacity: .9; }
+    .w1 .week-label, .w2 .week-label { background: linear-gradient(145deg, #0f766e, #0d9488); }
+    .w3 .week-label, .w4 .week-label { background: linear-gradient(145deg, #92400e, #d97706); }
+    .w5 .week-label, .w6 .week-label { background: linear-gradient(145deg, #6d28d9, #8b5cf6); }
+    .steps { display: grid; grid-template-columns: 1fr 46px 1fr 46px 1fr; align-items: stretch; gap: 0; }
+    .step { padding: 18px 19px; border: 2px solid #dbe3ef; border-radius: 15px; background: #f8fafc; }
+    .step b { display: block; margin-bottom: 7px; color: #1e3a8a; font-size: 18px; }
+    .step span { display: block; color: var(--muted); font-size: 16px; }
+    .arrow { display: grid; place-items: center; color: #64748b; font-size: 32px; font-weight: 800; }
+    .result {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+    }
+    .result div { padding: 14px 18px; border-radius: 12px; font-size: 16px; }
+    .output { background: #ecfdf5; border: 1px solid #a7f3d0; }
+    .meaning { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .result b { color: #0f172a; }
+    .connector { height: 52px; display: grid; place-items: center; position: relative; }
+    .connector::before { content: ""; width: 4px; height: 52px; background: #94a3b8; border-radius: 2px; }
+    .connector::after { content: "▼"; position: absolute; bottom: -2px; color: #64748b; font-size: 20px; }
+    .fork {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .route { padding: 15px 18px; border-radius: 12px; font-size: 16px; }
+    .route.one { background: #ecfdf5; border: 2px solid #86efac; }
+    .route.two { background: #fff1f2; border: 2px solid #fda4af; }
+    .route b { font-size: 17px; }
+    .final {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .metric { padding: 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #dbe3ef; text-align: center; }
+    .metric b { display: block; font-size: 17px; }
+    .metric strong { display: block; margin-top: 5px; font-size: 23px; color: #4338ca; }
+    .selected { background: #dcfce7; border-color: #86efac; }
+    .rejected { background: #ffe4e6; border-color: #fda4af; }
+    .note {
+      margin-top: 32px;
+      padding: 25px 30px;
+      border-radius: 18px;
+      background: #fff7ed;
+      border: 2px solid #fdba74;
+      font-size: 18px;
+    }
+    .note b { color: #9a3412; }
+    footer { margin-top: 22px; color: #64748b; font-size: 15px; text-align: right; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Chooser Option Pricing：Week 1 → Week 6</h1>
+    <p>从“把市场数据变成可用特征”，到“建立传统定价基准”，再到“选出可继续开发的机器学习路线”</p>
+  </header>
+
+  <div class="thesis"><b>一句话主线：</b>先准备估值日可获得的数据，再复现 Chooser Option 的 BSM/Monte Carlo 定价；随后构造严格无前视偏差的 ML 数据集，比较两条机器学习路线，并在 Week 6 选出 <b>Random Forest 预测波动率 + BSM 定价</b>。</div>
+
+  <section class="phases">
+    <div class="phase data">阶段 A · 数据地基（Week 1–2）<small>采集 → 对齐清洗 → 24 个可用特征</small></div>
+    <div class="phase price">阶段 B · 定价基准（Week 3–4）<small>复现论文 → 建立数值参考与误差口径</small></div>
+    <div class="phase ml">阶段 C · ML 升级（Week 5–6）<small>两条路线 → 时序调参 → sealed test 决策</small></div>
+  </section>
+
+  <section class="week w1">
+    <div class="week-label"><h2>Week 1</h2><p>数据源设计与初始采集</p><div class="goal">回答：需要哪些市场信息？能否稳定拿到？</div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><b>输入源</b><span>JPM 名义/复权 OHLCV<br>Alpha Vantage 股息与新闻<br>FRED 3M/1Y/10Y Treasury、VIX</span></div><div class="arrow">→</div>
+        <div class="step"><b>连接与下载</b><span>测试 API Key 和返回字段<br>efinance 下载 JPM，失败回退 Yahoo<br>动态确定最新完整周五</span></div><div class="arrow">→</div>
+        <div class="step"><b>原始层</b><span>价格、股息、新闻、利率、VIX 分开保存<br>名义价与复权价隔离<br>原始文件不被预处理覆盖</span></div>
+      </div>
+      <div class="result"><div class="output"><b>代码/产物：</b>data_spec、test_api_connections.py、pull_raw_data.py、API 通过日志</div><div class="meaning"><b>传给 Week 2：</b>未经加工、口径清楚的多源日频数据</div></div>
+    </div>
+  </section>
+  <div class="connector"></div>
+
+  <section class="week w2">
+    <div class="week-label"><h2>Week 2</h2><p>清洗、对齐与特征工程</p><div class="goal">回答：怎样只用估值日当时已知的信息？</div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><b>时间口径</b><span>JPM 交易日作主日历<br>宏观/VIX 最多向前填充 5 日<br>禁止用未来值回填；盘后新闻移到下一交易日</span></div><div class="arrow">→</div>
+        <div class="step"><b>构造特征</b><span>收益/动量、成交量、5/20/60 日波动率<br>VIX 与 JPM 相关性、期限利差、利率动量<br>TTM 股息率与新闻情绪/覆盖标记</span></div><div class="arrow">→</div>
+        <div class="step"><b>质量控制</b><span>名义价只用于定价，复权价只用于收益<br>IQR 异常只标记不删样本<br>完整性、重复日期和泄漏检查</span></div>
+      </div>
+      <div class="result"><div class="output"><b>核心输出：</b>24 个估值日特征 + model-ready 数据 + data quality report</div><div class="meaning"><b>传给 Week 3–6：</b>统一且无明显前视偏差的状态变量</div></div>
+    </div>
+  </section>
+  <div class="connector"></div>
+
+  <section class="week w3">
+    <div class="week-label"><h2>Week 3</h2><p>原始 BSM Chooser 复现</p><div class="goal">回答：论文方法能否正确、可复现地跑起来？</div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><b>固定合约</b><span>S₀=156.7，K=150<br>选择日 T₁=0.5 年，到期 T₂=1 年<br>r=0.15%，q=2.33%，σ=28.2%</span></div><div class="arrow">→</div>
+        <div class="step"><b>论文规则模拟</b><span>风险中性 GBM 生成两阶段路径<br>T₁ 时若 S(T₁) ≥ K 选 Call，否则选 Put<br>T₂ payoff 折现回 t=0</span></div><div class="arrow">→</div>
+        <div class="step"><b>交叉验证</b><span>500,000 路径、固定 seed<br>同时实现欧式 BSM、Chooser 闭式解<br>检查 put-call parity 与 payoff 算术</span></div>
+      </div>
+      <div class="result"><div class="output"><b>锚点结果：</b>论文规则 MC = 29.2265；标准误 = 0.0435；95% CI = [29.1412, 29.3118]</div><div class="meaning"><b>传给 Week 4：</b>一个可重复的传统定价“预测器”</div></div>
+    </div>
+  </section>
+  <div class="connector"></div>
+
+  <section class="week w4">
+    <div class="week-label"><h2>Week 4</h2><p>传统模型基准评估</p><div class="goal">回答：论文简化规则相对更精确数值参考有多大误差？</div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><b>预测侧</b><span>101 个约月度估值日<br>每日期用当日 spot、1Y Treasury、20D RV、TTM 股息率<br>论文边界 K；每点 50 万路径</span></div><div class="arrow">↔</div>
+        <div class="step"><b>参考侧</b><span>最优无套利边界<br>K* = K·exp[-(r-q)(T₂-T₁)]<br>每点 100 万 antithetic 路径</span></div><div class="arrow">→</div>
+        <div class="step"><b>误差与分层</b><span>MAE、RMSE、R²<br>高/正常 VIX 分层<br>新闻情绪覆盖分层；保留 MC 标准误</span></div>
+      </div>
+      <div class="result"><div class="output"><b>内部数值基准：</b>MAE 0.0449；RMSE 0.0625；R² 0.999998；平均参考 MC SE 0.0346</div><div class="meaning"><b>关键口径：</b>“actual_mc_price”是模拟参考价，不是真实市场成交价</div></div>
+    </div>
+  </section>
+  <div class="connector"></div>
+
+  <section class="week w5">
+    <div class="week-label"><h2>Week 5</h2><p>ML 架构、标签与初始模型</p><div class="goal">回答：ML 应预测波动率，还是直接预测价格？</div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><b>监督标签</b><span>Route 1：未来 t+1…t+20 年化实现波动率<br>Route 2：10 万路径、最优边界的 MC 价格<br>固定 seed + common random numbers</span></div><div class="arrow">→</div>
+        <div class="step"><b>防泄漏切分</b><span>1,681 行按时间排序<br>Train 1,156 / Val 232 / Test 253<br>边界各 purge 20 日；Test 保持 sealed</span></div><div class="arrow">→</div>
+        <div class="step"><b>初始验证</b><span>只在 Validation 比较<br>疫情训练期 vs 低波动验证期发生 regime shift<br>两条树模型均过度预测</span></div>
+      </div>
+      <div class="fork"><div class="route one"><b>Route 1 · 结构化路线</b><br>24 特征 → Random Forest 预测未来波动率 → Chooser BSM 闭式解 → 价格</div><div class="route two"><b>Route 2 · 端到端路线</b><br>24 特征 + raw_close → Gradient Boosting → 直接预测 MC Chooser 价格</div></div>
+      <div class="result"><div class="output"><b>输出：</b>初始模型、MC 标签、数据/切分清单、Validation 预测</div><div class="meaning"><b>传给 Week 6：</b>固定实验设计后再做时序调参，不能回头改标签</div></div>
+    </div>
+  </section>
+  <div class="connector"></div>
+
+  <section class="week w6">
+    <div class="week-label"><h2>Week 6</h2><p>调参、测试与路线选择</p><div class="goal">回答：哪条路线在真正未见时期更可靠？</div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><b>只用开发期选参</b><span>训练集上 5 折 TimeSeriesSplit<br>每折 gap=20 日<br>Randomized Search 调 RF 与 GBDT</span></div><div class="arrow">→</div>
+        <div class="step"><b>最终训练/测试</b><span>选参后用 Train + Validation 共 1,388 行重训<br>sealed Test 253 行只评估一次<br>日期：2023-11-30 → 2024-12-02</span></div><div class="arrow">→</div>
+        <div class="step"><b>解释与决策</b><span>总体 MAE/RMSE/R²<br>VIX、实现波动率、新闻分层<br>SHAP 特征贡献 + 价格散点/时序图</span></div>
+      </div>
+      <div class="final">
+        <div class="metric"><b>Current-vol BSM</b><strong>MAE 2.6803</strong>可部署基准</div>
+        <div class="metric selected"><b>Route 1 · 选定</b><strong>MAE 2.2274</strong>较基准降低 16.9%</div>
+        <div class="metric rejected"><b>Route 2 · 拒绝</b><strong>MAE 33.3117</strong>无法外推 2024 高价区间</div>
+        <div class="metric"><b>Future-vol Oracle</b><strong>MAE 0.0843</strong>仅诊断，不可部署</div>
+      </div>
+      <div class="result"><div class="output"><b>最终结论：</b>继续开发 Route 1（RF 预测未来波动率 + BSM 定价）</div><div class="meaning"><b>为什么：</b>保留金融结构，测试期优于当前波动率 BSM；Route 2 的树模型价格预测在训练支持区间外变平</div></div>
+    </div>
+  </section>
+
+  <div class="note"><b>阅读结果时务必记住：</b>Week 4–6 的价格标签来自同一 GBM/BSM 世界中的 Monte Carlo 模拟，不是交易所中的独立 Chooser Option 成交价。因此 Week 6 证明的是“Route 1 更好地逼近这套数值参考”，尚未证明它能直接给真实市场做无偏报价。</div>
+  <footer>基于项目计划 PDF、README、Week 1–6 代码、配置、周报和已保存结果交叉整理；Week 7–8 未纳入。</footer>
+</main>
+</body>
+</html>

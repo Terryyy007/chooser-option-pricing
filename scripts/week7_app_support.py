@@ -40,11 +40,20 @@ def missing_api_keys(env_path: Path = PROJECT_ROOT / ".env") -> list[str]:
     return missing
 
 
-def load_latest_feature_row(week5_config: dict) -> tuple[pd.DataFrame, str, str]:
-    """Prefer refreshed processed data and fall back to the saved modeling data."""
+def load_latest_feature_row(
+    week5_config: dict, source_preference: str = "auto"
+) -> tuple[pd.DataFrame, str, str]:
+    """Load one complete valuation row from the requested data source."""
     processed = resolve_project_path(week5_config["input_path"])
     modeling = resolve_project_path(week5_config["model_dataset_path"])
-    source = processed if processed.exists() else modeling
+    if source_preference not in {"auto", "processed", "modeling"}:
+        raise ValueError(f"Unknown source preference: {source_preference}")
+    if source_preference == "modeling":
+        source = modeling
+    elif source_preference == "processed":
+        source = processed if processed.exists() else modeling
+    else:
+        source = processed if processed.exists() else modeling
     if not source.exists():
         raise FileNotFoundError("No processed or modeling feature dataset is available")
     frame = pd.read_csv(source, parse_dates=["date"]).sort_values("date")
@@ -56,7 +65,11 @@ def load_latest_feature_row(week5_config: dict) -> tuple[pd.DataFrame, str, str]
     if valid.empty:
         raise ValueError("Feature dataset has no complete row for Route 1")
     row = valid.tail(1).copy()
-    return row, row.iloc[0]["date"].date().isoformat(), str(source.relative_to(PROJECT_ROOT))
+    try:
+        source_label = str(source.relative_to(PROJECT_ROOT))
+    except ValueError:
+        source_label = str(source)
+    return row, row.iloc[0]["date"].date().isoformat(), source_label
 
 
 def load_route1_assets(
@@ -69,6 +82,32 @@ def load_route1_assets(
     week3 = load_json(week3_path)
     model_path = resolve_project_path(week6["outputs"]["models_directory"]) / "route1_random_forest_final.pkl"
     return week5, joblib.load(model_path), ChooserParameters(**week3["parameters"])
+
+
+def market_inputs_from_feature_row(feature_row: pd.DataFrame, week5_config: dict) -> dict[str, float]:
+    """Return BSM market inputs from the same row used by Route 1."""
+    row = feature_row.iloc[0]
+    return {
+        "spot": float(row[week5_config["spot_column"]]),
+        "risk_free_rate_pct": float(row[week5_config["risk_free_rate_column"]]),
+        "dividend_yield_pct": float(row[week5_config["dividend_yield_column"]]) * 100.0,
+    }
+
+
+def contract_with_market_inputs(
+    paper_contract: ChooserParameters,
+    spot: float,
+    risk_free_rate_pct: float,
+    dividend_yield_pct: float,
+    rate_divisor: float = 100.0,
+) -> ChooserParameters:
+    """Change only market inputs while preserving the fixed paper contract."""
+    return replace(
+        paper_contract,
+        spot=spot,
+        risk_free_rate=risk_free_rate_pct / rate_divisor,
+        dividend_yield=dividend_yield_pct / 100.0,
+    )
 
 
 def quote_route1(model, feature_row: pd.DataFrame, features: list[str], contract: ChooserParameters) -> dict[str, float]:

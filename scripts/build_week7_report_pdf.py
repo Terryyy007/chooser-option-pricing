@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import letter
@@ -27,6 +28,7 @@ from reportlab.platypus import (
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "output" / "pdf" / "week7_weekly_report.pdf"
 PLOTS = ROOT / "week 7 results" / "plots"
+RESULTS = ROOT / "week 7 results"
 
 NAVY = colors.HexColor("#17365D")
 BLUE = colors.HexColor("#2F75B5")
@@ -90,10 +92,10 @@ def delivery_table() -> LongTable:
         ["PDF requirement", "Status", "Delivered location"],
         ["Extended sensitivity analysis", "Complete", "scripts/analyze_week7.py\nconfig/week7_analysis.json"],
         ["New-feature impact quantification", "Complete", "week 7 results/sensitivity_analysis.csv\nweek 7 results/sensitivity_summary.csv"],
-        ["50% volatility spike + 200 bp rate hike", "Complete", "week 7 results/stress_test.csv\nweek 7 results/plots/joint_stress_test.png"],
-        ["Comprehensive sensitivity report", "Complete", "docs/week7_sensitivity_and_stress_report.md"],
+        ["Historical 50% volatility / 200 bp rate tests", "Complete", "week 7 results/worst_case_analysis.csv\nweek 7 results/worst_case_summary.csv"],
+        ["Comprehensive sensitivity report", "Complete", "docs/week7_sensitivity_and_worst_case_report.md"],
         ["Pricing tool prototype", "Complete", "app.py\nscripts/week7_app_support.py"],
-        ["Basic UI and functionality", "Complete", "Route 1 quote, editable paper defaults, market snapshot, sensitivity and stress panels"],
+        ["Basic UI and functionality", "Complete", "Route 1 quote, market snapshot, sensitivity and historical worst-case panels"],
         ["Real-data integration and auto-update", "Complete", "scripts/refresh_week7_data.py\nStreamlit refresh controls"],
         ["Refresh status and diagnostics", "Complete", "week 7 results/data_refresh_status.json"],
         ["Tool and integration documentation", "Complete", "docs/week7_tool_and_data_integration.md"],
@@ -117,57 +119,64 @@ def delivery_table() -> LongTable:
 
 def build() -> Path:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    worst_case = pd.read_csv(RESULTS / "worst_case_summary.csv").set_index("group")
+    overall = worst_case.loc["all_worst_case_dates"]
+    volatility = worst_case.loc["volatility_spike"]
+    rate = worst_case.loc["rate_spike"]
     doc = BaseDocTemplate(str(OUTPUT), pagesize=letter, leftMargin=0.68 * inch, rightMargin=0.68 * inch, topMargin=0.66 * inch, bottomMargin=0.62 * inch, title="Week 7 Weekly Report", author="Chooser Option Pricing Project")
     frame = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, leftPadding=0, rightPadding=0, topPadding=0.08 * inch, bottomPadding=0.05 * inch)
     doc.addPageTemplates([PageTemplate(id="main", frames=[frame], onPageEnd=header_footer)])
 
-    story = [Spacer(1, 0.22 * inch), P("WEEK 7 | WEEKLY REPORT", "Subtitle"), P("Advanced Analysis, Streamlit Tool,<br/>and Real-Data Integration", "ReportTitle"), P("Advanced Chooser Option Pricing Model with Real-World Data & Machine Learning<br/><b>Reporting date:</b> August 26, 2026", "Subtitle")]
+    story = [Spacer(1, 0.22 * inch), P("WEEK 7 | WEEKLY REPORT", "Subtitle"), P("Advanced Analysis, Streamlit Tool,<br/>and Daily Data Integration", "ReportTitle"), P("Advanced Chooser Option Pricing Model with Real-World Data & Machine Learning<br/><b>Reporting date:</b> September 2, 2026", "Subtitle")]
     status = Table([[P("STATUS", "TableHead"), P("COMPLETE", "TableHead")]], colWidths=[1.0 * inch, 1.1 * inch], rowHeights=[0.33 * inch])
     status.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), NAVY), ("BACKGROUND", (1, 0), (1, 0), GREEN), ("BOX", (0, 0), (-1, -1), 0.5, colors.white), ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
-    story += [status, Spacer(1, 0.25 * inch), P("Executive summary", "H1x"), P("Week 7 completes the project plan's advanced-analysis and tool-development module. The final Week 6 Route 1 pipeline is reused without retraining: a Random Forest forecasts future 20-day realized volatility, and the forecast enters the BSM simple-chooser formula. The work measures price sensitivity to controlled input shocks, implements the prescribed joint extreme scenario, provides a Streamlit research interface, and integrates cached and optional live market data."), Spacer(1, 0.08 * inch)]
-    metrics = Table([[metric_card("$21.5346", "Baseline chooser price"), metric_card("20.7476%", "Baseline predicted volatility"), metric_card("$25.9956", "Joint-stress price"), metric_card("+20.72%", "Joint-stress price change")]], colWidths=[1.62 * inch] * 4)
+    story += [status, Spacer(1, 0.25 * inch), P("Executive summary", "H1x"), P("Week 7 combines controlled Route 1 input sensitivity with a leakage-safe historical worst-case evaluation. Genuine stress dates are selected from observed VIX and Treasury data. The Week 6 selected Random Forest structure and tuned parameters are then evaluated with monthly expanding-window refits, rather than using a final model that has already seen the COVID period."), Spacer(1, 0.08 * inch)]
+    metrics = Table([[metric_card("153", "Eligible worst-case dates"), metric_card("11", "Historical event groups"), metric_card(f"{volatility['route1_price_mae_improvement_pct']:+.2f}%", "Route 1 MAE change: vol spikes"), metric_card(f"{rate['route1_price_mae_improvement_pct']:+.2f}%", "Route 1 MAE change: rate spikes")]], colWidths=[1.62 * inch] * 4)
     metrics.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2)]))
-    story += [metrics, Spacer(1, 0.2 * inch), P("Scope and interpretation", "H2x"), bullet("All scenario prices use the final Week 6 Route 1 model and the BSM simple-chooser formula."), bullet("The paper contract is the sensitivity baseline: S=156.7, K=150, r=0.15%, q=2.33%, T1=0.5 years, and T2=1.0 year."), bullet("Sensitivity and stress results measure fitted-pipeline price response, not MAE, RMSE, R2, causal effects, or realized trading profit."), bullet("The dashboard defaults to cached historical real-market data and can optionally invoke the established API pipeline."), PageBreak()]
+    story += [metrics, Spacer(1, 0.2 * inch), P("Scope and interpretation", "H2x"), bullet("Sensitivity retains the saved Week 6 final Route 1 model and the fixed paper contract."), bullet("Historical evaluation locks the selected Route 1 architecture and hyperparameters but refits only on data available before each event month."), bullet("The current-volatility BSM model is the deployable comparison baseline."), bullet("The price target is the project's Monte Carlo numerical label, not an observed chooser-option transaction."), PageBreak()]
 
     story += [Spacer(1, 0.28 * inch), P("1. Work completed", "H1x")]
     completed = [
-        "Reused the final Week 6 Route 1 Random Forest without retraining or reopening the sealed test evaluation.",
+        "Retained the saved Week 6 final Route 1 model for the one-at-a-time sensitivity experiment.",
         "Built a development-only median feature baseline and tested all 24 Route 1 inputs one at a time at P10, P25, P50, P75, and P90.",
         "Recorded both predicted-volatility and final chooser-price changes for every controlled input scenario.",
-        "Applied a joint 50% volatility-input spike and 200 bp rate hike in one scenario.",
+        "Filtered real dates where VIX rose at least 50% in five trading days or the 1-year Treasury yield rose at least 200 bp from its trailing 126-day low.",
+        "Evaluated the selected Route 1 design with monthly expanding-window refits, a 20-day purge gap, and at least 252 prior observations.",
         "Produced detailed CSVs, rankings, charts, JSON summaries, methodology documentation, and automated tests.",
-        "Built a Streamlit prototype with editable paper-contract defaults, Route 1 pricing, a current feature snapshot, sensitivity ranking, and stress panels.",
-        "Integrated the existing download and preprocessing pipeline behind a single refresh command and UI control.",
-        "Added cached-data mode, API preflight checks, atomic status updates, timestamps, latest-data reporting, and captured log summaries.",
+        "Built a Streamlit prototype with a fixed rolling paper contract, Route 1 pricing, sensitivity ranking, and historical worst-case panels.",
+        "Integrated a once-per-target-date automatic refresh plus a manual force-refresh control using the existing download and preprocessing pipeline.",
+        "Bound spot, 1-year Treasury rate, dividend yield, and all model features to one latest complete valuation row, with an opt-in market-scenario override.",
+        "Added real cached-source selection, stale-data fallback, API preflight checks, atomic status updates, target/valuation dates, and captured log summaries.",
     ]
     story += [bullet(item) for item in completed]
-    story += [Spacer(1, 0.1 * inch), P("2. Main findings", "H1x"), P("The median-feature baseline produces a Route 1 volatility forecast of <b>20.7476%</b> and a chooser price of <b>21.5346 USD</b>. The joint stress raises the forecast to <b>25.0156%</b> and the price to <b>25.9956 USD</b>, an increase of <b>4.4610 USD (20.72%)</b>."), P("Across the one-at-a-time P10-P90 tests, the largest maximum absolute price changes came from <b>treasury_1y</b>, <b>vix_close</b>, <b>treasury_10y</b>, <b>dividend_yield_ttm</b>, and <b>treasury_3m</b>. These rankings describe how the trained model responds inside controlled scenarios; they do not establish economic causality."), Spacer(1, 0.12 * inch)]
+    story += [Spacer(1, 0.1 * inch), P("2. Main findings", "H1x"), P(f"Across <b>{int(overall['observations'])}</b> eligible historical worst-case dates, Route 1 price MAE is <b>{overall['route1_price_mae']:.4f}</b> versus <b>{overall['baseline_price_mae']:.4f}</b> for current-vol BSM. Route 1 improves MAE by <b>{rate['route1_price_mae_improvement_pct']:.2f}%</b> on rate-spike dates but deteriorates it by <b>{abs(volatility['route1_price_mae_improvement_pct']):.2f}%</b> on abrupt volatility-spike dates."), P("Across the unchanged P10-P90 sensitivity tests, the largest fitted price effects come from <b>treasury_1y</b>, <b>vix_close</b>, <b>treasury_10y</b>, <b>dividend_yield_ttm</b>, and <b>treasury_3m</b>."), Spacer(1, 0.12 * inch)]
     ranking = PLOTS / "sensitivity_ranking.png"
     if ranking.exists():
-        story += [Image(str(ranking), width=5.1 * inch, height=3.57 * inch), Spacer(1, 0.04 * inch), P("Figure 1. Route 1 one-at-a-time sensitivity ranking over development-set P10-P90 inputs.", "Smallx")]
-    story += [PageBreak(), P("3. Joint extreme scenario", "H1x"), P("The stress test implements the two shocks specified in the project plan at the same time. Realized-volatility features and VIX are multiplied by 1.50. The 3M, 1Y, and 10Y Treasury inputs rise by 200 bp, and the BSM risk-free rate also rises by 200 bp. Spot, strike, dividend yield, choice time, maturity, and all remaining inputs stay fixed."), Spacer(1, 0.08 * inch)]
-    stress_data = [
-        [P("Scenario", "TableHead"), P("Predicted vol.", "TableHead"), P("Option price", "TableHead"), P("Change", "TableHead")],
-        [P("Paper-parameter baseline", "TableCell"), P("20.7476%", "TableCell"), P("21.5346 USD", "TableCell"), P("0.00%", "TableCell")],
-        [P("Joint volatility spike and rate hike", "TableCell"), P("25.0156%", "TableCell"), P("25.9956 USD", "TableCell"), P("+20.72%", "TableCell")],
+        story += [Image(str(ranking), width=4.55 * inch, height=3.19 * inch), Spacer(1, 0.03 * inch), P("Figure 1. Route 1 one-at-a-time sensitivity ranking over development-set P10-P90 inputs.", "Smallx")]
+    story += [PageBreak(), P("3. Historical worst-case performance", "H1x"), P("The historical filter identifies the COVID volatility shock, the 2022 rate-hiking period, and the August 2024 volatility event without hard-coding calendar dates. Of 155 filtered dates, 153 have enough prior history for walk-forward evaluation; two October 2018 dates remain in the detail file with an exclusion reason."), Spacer(1, 0.08 * inch)]
+    worst_case_data = [
+        [P("Historical group", "TableHead"), P("Dates", "TableHead"), P("Route 1 MAE", "TableHead"), P("Baseline MAE", "TableHead"), P("Improvement", "TableHead")],
+        [P("All worst-case dates", "TableCell"), P(str(int(overall["observations"])), "TableCell"), P(f"{overall['route1_price_mae']:.4f}", "TableCell"), P(f"{overall['baseline_price_mae']:.4f}", "TableCell"), P(f"{overall['route1_price_mae_improvement_pct']:+.2f}%", "TableCell")],
+        [P("Volatility spikes", "TableCell"), P(str(int(volatility["observations"])), "TableCell"), P(f"{volatility['route1_price_mae']:.4f}", "TableCell"), P(f"{volatility['baseline_price_mae']:.4f}", "TableCell"), P(f"{volatility['route1_price_mae_improvement_pct']:+.2f}%", "TableCell")],
+        [P("Rate spikes", "TableCell"), P(str(int(rate["observations"])), "TableCell"), P(f"{rate['route1_price_mae']:.4f}", "TableCell"), P(f"{rate['baseline_price_mae']:.4f}", "TableCell"), P(f"{rate['route1_price_mae_improvement_pct']:+.2f}%", "TableCell")],
     ]
-    stress_table = Table(stress_data, colWidths=[2.65 * inch, 1.2 * inch, 1.25 * inch, 1.0 * inch])
-    stress_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C7D3E0")), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, PALE]), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-    story += [stress_table, Spacer(1, 0.18 * inch)]
-    stress_image = PLOTS / "joint_stress_test.png"
-    if stress_image.exists():
-        story += [Image(str(stress_image), width=6.25 * inch, height=3.91 * inch), P("Figure 2. Fixed-paper-contract Route 1 price before and after the joint stress.", "Smallx")]
-    story += [Spacer(1, 0.16 * inch), P("Interpretation", "H2x"), P("The price increase contains two linked channels: stressed market features increase the Random Forest volatility forecast, while the higher BSM rate changes discounting and the chooser boundary. The combined number should therefore be read as a full-pipeline scenario result, not a standalone vega or rho calculation."), PageBreak()]
+    worst_case_table = Table(worst_case_data, colWidths=[2.1 * inch, 0.65 * inch, 1.25 * inch, 1.25 * inch, 1.1 * inch])
+    worst_case_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C7D3E0")), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, PALE]), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+    story += [worst_case_table, Spacer(1, 0.18 * inch)]
+    worst_case_image = PLOTS / "worst_case_performance.png"
+    if worst_case_image.exists():
+        story += [Image(str(worst_case_image), width=5.7 * inch, height=4.28 * inch), P("Figure 2. Walk-forward Route 1 and current-vol BSM prices against Monte Carlo labels on genuine historical stress dates.", "Smallx")]
+    story += [Spacer(1, 0.12 * inch), P("Interpretation", "H2x"), P("Route 1 handles the gradual rate regime better than the baseline, but it does not react quickly enough to abrupt volatility transitions. The volatility-spike result is the central model failure mode revealed by this analysis."), PageBreak()]
 
-    story += [P("4. Tool and data integration", "H1x"), P("The Streamlit prototype is available through <b>app.py</b>. It displays the Route 1 chooser quote, predicted volatility, feature date and source, market snapshot, sensitivity ranking, joint-stress comparison, and refresh status. Contract inputs default to the paper values and are user-editable with basic validation."), P("Cached mode is the operational default. The app uses <b>data/modeling/week5_model_dataset.csv</b> and records zero network requests. The current cached feature date is <b>2024-12-02</b>. Optional live refresh executes the established raw-data pull and preprocessing scripts; it validates API configuration first and writes an atomic machine-readable status file."), Spacer(1, 0.08 * inch)]
+    story += [P("4. Tool and data integration", "H1x"), P("The Streamlit prototype displays the current Route 1 quote, market snapshot, sensitivity ranking, and historical worst-case MAE comparison. The standardized rolling paper contract is fixed at <b>K=150</b>, <b>T1=0.5</b>, and <b>T2=1.0</b>. Manual override changes only spot, rate, and dividend yield and labels the output as a scenario quote."), P("On the first app run for each target date, the daily workflow attempts one refresh through the latest completed New York market weekday. The newest complete processed row supplies spot, 1-year Treasury rate, dividend yield, and all Route 1 features. Failures retain the most recent usable data with an explicit warning. Cached mode genuinely selects <b>data/modeling/week5_model_dataset.csv</b>."), Spacer(1, 0.08 * inch)]
     architecture = Table([
         [P("DATA", "TableHead"), P("MODEL", "TableHead"), P("PRICE", "TableHead"), P("INTERFACE", "TableHead")],
-        [P("Cached real-market features<br/>or optional API refresh", "TableCell"), P("Week 6 Route 1<br/>Random Forest", "TableCell"), P("Predicted volatility<br/>+ BSM chooser", "TableCell"), P("Streamlit dashboard<br/>and status panel", "TableCell")],
+        [P("Latest complete row<br/>or cached fallback", "TableCell"), P("Week 6 Route 1<br/>Random Forest", "TableCell"), P("Same-date market inputs<br/>+ BSM chooser", "TableCell"), P("Daily valuation date<br/>and status panel", "TableCell")],
     ], colWidths=[1.62 * inch] * 4)
     architecture.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#C7D3E0")), ("BACKGROUND", (0, 1), (-1, 1), LIGHT_BLUE), ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
     story += [architecture, Spacer(1, 0.2 * inch), P("5. PDF requirement and deliverable locations", "H1x"), delivery_table(), PageBreak()]
 
-    story += [P("6. Verification and limitations", "H1x"), P("Verification", "H2x"), bullet("All 52 repository tests passed, including 8 Week 7 tests."), bullet("Streamlit's local application test completed with zero exceptions."), bullet("A live server smoke test returned HTTP 200 from the Streamlit health endpoint."), bullet("Cached mode reports status cached_ready, data date 2024-12-02, and zero network requests."), P("Limitations", "H2x"), bullet("One-at-a-time shocks intentionally break observed feature correlations."), bullet("Random Forest response curves are stepwise and cannot extrapolate smoothly beyond training support."), bullet("The app is an on-demand research tool, not an intraday streaming feed, production quote service, or trading system."), bullet("The final Route 1 model is scored on refreshed features but is not automatically retrained."), bullet("Free API limits can restrict historical news coverage; cached mode remains available without network access."), Spacer(1, 0.12 * inch), P("Reproduction", "H2x"), P("<font name='Courier'>.\\.venv\\Scripts\\python.exe scripts\\analyze_week7.py</font><br/><font name='Courier'>.\\.venv\\Scripts\\python.exe scripts\\refresh_week7_data.py --use-cached</font><br/><font name='Courier'>.\\.venv\\Scripts\\python.exe -m streamlit run app.py</font><br/><font name='Courier'>.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v</font>"), Spacer(1, 0.28 * inch), P("Conclusion", "H1x"), P("Week 7 is complete. The project now combines controlled model-price sensitivity, a transparent joint stress, an interactive Route 1 pricing prototype, and a resilient cached/optional-live data workflow. These deliverables establish the foundation for Week 8's final reporting, demonstration, and presentation work."), Spacer(1, 0.25 * inch), P("Prepared from the repository's verified Week 7 outputs and documentation.", "Smallx")]
+    story += [P("6. Verification and limitations", "H1x"), P("Verification", "H2x"), bullet("Automated tests cover event rules, purge windows, summaries, daily date cutoffs, one-attempt refresh gating, cached-source selection, and same-row market inputs."), bullet("The analysis regenerates detail, summary, JSON, and plots from the saved modeling dataset."), bullet("The Streamlit application is smoke-tested against the latest valuation workflow and worst-case files."), P("Limitations", "H2x"), bullet("The 2022 rate observations form a long, serially correlated regime."), bullet("Monthly refits deliberately do not consume labels released partway through the same month."), bullet("Monte Carlo labels are numerical references rather than observed market transactions."), bullet("Daily inputs are latest-completed observations, not intraday quotes; upstream publication delays can make the valuation date earlier than the target date."), bullet("The app remains a research prototype, not a trading or production quote system."), Spacer(1, 0.12 * inch), P("Reproduction", "H2x"), P("<font name='Courier'>python scripts\\analyze_week7.py</font><br/><font name='Courier'>python -m unittest discover -s tests -v</font><br/><font name='Courier'>python -m streamlit run app.py</font>"), Spacer(1, 0.28 * inch), P("Conclusion", "H1x"), P("Week 7 now combines controlled sensitivity, genuine historical worst-case evaluation, and a daily latest-completed-data pricing prototype with safe cached fallback. The worst-case evidence shows that abrupt volatility spikes remain the selected model's main weakness."), Spacer(1, 0.25 * inch), P("Prepared from the repository's verified Week 7 outputs and documentation.", "Smallx")]
 
     doc.build(story)
     return OUTPUT

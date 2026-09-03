@@ -1,6 +1,6 @@
 {
   "start_date": "2018-01-01",
-  "end_date": "latest_completed_week",
+  "end_date": "latest_completed_trading_day",
   "annualization_factor": 252,
   "forward_fill_limit": 5,
   "volatility_windows": [5, 20, 60],
