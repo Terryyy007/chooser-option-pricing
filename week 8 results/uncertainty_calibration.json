@@ -1,0 +1,15 @@
+{
+  "method": "historical absolute-error quantile",
+  "quantile": 0.9,
+  "calibration_scope": "Week 6 sealed chronological test set after model selection",
+  "calibration_observations": 253,
+  "calibration_date_range": [
+    "2023-11-30",
+    "2024-12-02"
+  ],
+  "not_a_confidence_interval": true,
+  "baseline_bsm_margin_usd": 6.657637642606744,
+  "hybrid_ml_bsm_margin_usd": 4.263269280534132,
+  "baseline_empirical_coverage": 0.9011857707509882,
+  "hybrid_empirical_coverage": 0.9011857707509882
+}

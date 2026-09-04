@@ -2,7 +2,7 @@
 
 基于真实市场数据、Black-Scholes-Merton（BSM）、Monte Carlo 与机器学习的 JPMorgan 简单欧式 Chooser Option 定价研究。
 
-> **项目状态：** 已完成 PDF 项目计划中的 Week 1-7，包括数据管道、特征工程、BSM 复现与验证、Monte Carlo 基准、两条机器学习路线、时间序列调参与 SHAP 解释，以及历史 worst-case 分析、Streamlit 原型和真实数据刷新。Week 8 的最终展示仍属于后续路线图。
+> **项目状态：** 已完成 PDF 项目计划中的 Week 1-8（按要求不制作 presentation），包括数据管道、BSM/Monte Carlo、两条机器学习路线、时间序列评估、SHAP、历史压力测试、双轨定价工具、经验误差带、OOD 诊断、最终报告和工具演示视频。
 
 ## 目录
 
@@ -75,7 +75,7 @@ else:            choose PUT
 | Week 5 | 两条 ML 路线与初始训练 | 已完成 | RF + BSM、直接 GBDT、时序数据集和初始模型 |
 | Week 6 | 调参、测试集比较、解释性 | 已完成 | 最终模型、sealed test 指标、SHAP 图 |
 | Week 7 | 敏感性分析、应用原型、实时更新 | 已完成 | Route 1 敏感性、联合压力、Streamlit 与真实数据刷新 |
-| Week 8 | 工具完善、报告与演示 | 未实现 | 路线图 |
+| Week 8 | 工具完善、报告与演示 | 已完成 | 双轨报价、误差带/OOD、最终 PDF、带字幕 MP4（不含 presentation） |
 
 当前仓库是一套可复现的研究与模型评估代码，不是已经上线的实时交易或报价系统。
 
@@ -290,10 +290,10 @@ ALPHA_VANTAGE_API_KEY=your_alpha_vantage_api_key_here
 
 ```powershell
 python scripts\chooser_bsm.py
-python -m unittest discover -s tests -v
+python -m pytest -q
 ```
 
-第一条命令生成 `week 3 results/chooser_bsm_results.json`；第二条运行当前 44 个单元测试。
+第一条命令生成 `week 3 results/chooser_bsm_results.json`；第二条运行 68 个离线可复现测试。三个外部 API 连通性检查在缺少密钥或数据源不可达时会标记为 skipped；可通过 `python scripts\test_api_connections.py` 单独执行严格的实时检查。
 
 ## 完整复现流程
 
@@ -410,6 +410,25 @@ python scripts\refresh_week7_data.py
 
 该手动命令会绕过每日自动尝试限制，复用已有下载与预处理管道，并把目标日期、实际数据日期、刷新模式、步骤结果、失败原因和日志摘要保存到 `week 7 results/data_refresh_status.json`。运行前需在被 Git 忽略的 `.env` 中配置真实 FRED 与 Alpha Vantage Key；`.env.example` 仅含占位符。
 
+### 11. Week 8 最终工具与交付
+
+```powershell
+python scripts\build_week8_artifacts.py
+$env:WEEK7_AUTO_REFRESH = "0"
+python -m streamlit run app.py
+```
+
+Week 8 页面同时给出 current-volatility BSM 与 Random Forest volatility + BSM 报价，并显示基于 Week 6 sealed test 残差第 90 百分位的历史绝对误差带。该误差带是描述性经验区间，不是置信区间。页面还会把最新输入与 train + validation 的 min/max 支持范围比较；越界时保留两种报价但提示优先参考传统 BSM。
+
+应用运行后，可在另一个 PowerShell 窗口重建最终交付：
+
+```powershell
+python scripts\build_week8_demo_video.py --url http://localhost:8501
+python scripts\build_week8_report_pdf.py
+```
+
+最终报告位于 `output/pdf/week8_final_report.pdf`，5-10 分钟英文字幕工具演示位于 `output/video/week8_tool_demo.mp4`。项目按要求不包含 presentation deck。
+
 ## 项目结构
 
 ```text
@@ -434,8 +453,11 @@ chooser-option-pricing/
 │   ├── explain_week6_models.py         # SHAP 输出
 │   ├── analyze_week7.py                # Route 1 敏感性与历史 worst-case 测试
 │   ├── week7_app_support.py             # Streamlit 数据与定价辅助函数
-│   └── refresh_week7_data.py            # 真实数据刷新与状态记录
-├── app.py                               # Week 7 Streamlit 原型
+│   ├── refresh_week7_data.py            # 真实数据刷新与状态记录
+│   ├── build_week8_artifacts.py         # 锁定误差带、支持范围与诊断
+│   ├── build_week8_report_pdf.py        # 生成 13 页英文报告
+│   └── build_week8_demo_video.py        # 生成 1080p 英文字幕演示视频
+├── app.py                               # Week 8 双轨定价与诊断仪表板
 ├── tests/                              # 定价、数据、ML 与情景测试
 ├── week 3 results/                     # 论文参数结果
 ├── week 4 results/                     # 基准结果
@@ -519,7 +541,7 @@ python --version
 
 本项目仅用于研究和教学，不构成投资或交易建议。
 
-## 后续路线图
+## Week 8 完成内容与后续研究
 
 ### Week 7：高级分析与工具原型
 
@@ -529,13 +551,13 @@ python --version
 - Streamlit 或 FastAPI 原型
 - 实时/增量数据刷新与状态显示
 
-### Week 8：工具与最终交付
+### Week 8：工具与最终交付（已完成）
 
 - BSM baseline 与 Route 1 双定价
-- MC 误差和模型误差区间
+- 历史模型误差带与 train+validation OOD 诊断
 - 价格趋势、敏感性和模型表现仪表板
-- 可配置合约输入与校验
-- 10-15 页研究报告、演示视频和汇报 Deck
+- 受控市场情景输入与校验
+- 10-15 页英文研究报告与 5-10 分钟字幕演示视频；按要求不制作汇报 Deck
 
 Route 2 若继续研究，建议使用覆盖多个 `spot/strike`、期限和波动状态的 MC 网格，或预测具有金融结构约束的残差，而不是直接对固定合约价格做树模型外推。
 

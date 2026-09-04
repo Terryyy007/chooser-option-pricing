@@ -1,0 +1,20 @@
+{
+  "scope": "Direct Gradient Boosting failure on the Week 6 sealed test set",
+  "development_spot_maximum": 171.77999877929688,
+  "test_spot_maximum": 250.2899932861328,
+  "test_label_range": [
+    15.102080114832187,
+    102.20450897853426
+  ],
+  "test_gbdt_prediction_range": [
+    18.82824015722012,
+    26.38081851807613
+  ],
+  "label_spot_correlation": 0.9930162437586583,
+  "test_metrics": {
+    "mae": 33.31174975680429,
+    "rmse": 38.41758908903285,
+    "r2": -2.23862336257535
+  },
+  "interpretation": "The direct tree ensemble encountered a price-level range shift and plateaued because regression trees cannot extrapolate beyond learned leaf values. This is a failure of this end-to-end specification, not evidence that all boosting methods fail."
+}

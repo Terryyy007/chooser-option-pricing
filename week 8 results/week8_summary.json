@@ -1,0 +1,55 @@
+{
+  "status": "complete",
+  "week": 8,
+  "deliverables": {
+    "dual_pricing_tool": "app.py",
+    "final_report": "output/pdf/week8_final_report.pdf",
+    "demo_video": "output/video/week8_tool_demo.mp4",
+    "presentation": "not requested"
+  },
+  "uncertainty": {
+    "method": "historical absolute-error quantile",
+    "quantile": 0.9,
+    "calibration_scope": "Week 6 sealed chronological test set after model selection",
+    "calibration_observations": 253,
+    "calibration_date_range": [
+      "2023-11-30",
+      "2024-12-02"
+    ],
+    "not_a_confidence_interval": true,
+    "baseline_bsm_margin_usd": 6.657637642606744,
+    "hybrid_ml_bsm_margin_usd": 4.263269280534132,
+    "baseline_empirical_coverage": 0.9011857707509882,
+    "hybrid_empirical_coverage": 0.9011857707509882
+  },
+  "model_support": {
+    "scope": "train + validation only",
+    "observations": 1388,
+    "date_range": [
+      "2018-03-29",
+      "2023-10-31"
+    ],
+    "model_training_cutoff": "2023-10-31"
+  },
+  "boosting_failure": {
+    "scope": "Direct Gradient Boosting failure on the Week 6 sealed test set",
+    "development_spot_maximum": 171.77999877929688,
+    "test_spot_maximum": 250.2899932861328,
+    "test_label_range": [
+      15.102080114832187,
+      102.20450897853426
+    ],
+    "test_gbdt_prediction_range": [
+      18.82824015722012,
+      26.38081851807613
+    ],
+    "label_spot_correlation": 0.9930162437586583,
+    "test_metrics": {
+      "mae": 33.31174975680429,
+      "rmse": 38.41758908903285,
+      "r2": -2.23862336257535
+    },
+    "interpretation": "The direct tree ensemble encountered a price-level range shift and plateaued because regression trees cannot extrapolate beyond learned leaf values. This is a failure of this end-to-end specification, not evidence that all boosting methods fail."
+  },
+  "price_label_caveat": "actual_mc_price is a simulated Monte Carlo numerical label, not an observed chooser-option transaction price"
+}

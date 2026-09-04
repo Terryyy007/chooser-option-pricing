@@ -116,6 +116,76 @@ def quote_route1(model, feature_row: pd.DataFrame, features: list[str], contract
     return {"predicted_volatility": predicted_volatility, "option_price": option_price}
 
 
+def empirical_interval(price: float, margin: float) -> tuple[float, float]:
+    """Apply a non-negative, symmetric historical absolute-error margin."""
+    return max(0.0, float(price) - float(margin)), float(price) + float(margin)
+
+
+def quote_dual(
+    model,
+    feature_row: pd.DataFrame,
+    features: list[str],
+    contract: ChooserParameters,
+    uncertainty: dict,
+    current_volatility_column: str = "realized_vol_20d",
+) -> dict[str, float | list[float]]:
+    """Return current-vol BSM and hybrid RF-volatility + BSM prices."""
+    row = feature_row.iloc[0]
+    current_volatility = float(np.clip(row[current_volatility_column], 0.01, 2.0))
+    predicted_volatility = float(np.clip(np.exp(model.predict(feature_row[features])[0]), 0.01, 2.0))
+    baseline = float(simple_chooser_closed_form(replace(contract, volatility=current_volatility)))
+    hybrid = float(simple_chooser_closed_form(replace(contract, volatility=predicted_volatility)))
+    baseline_interval = empirical_interval(baseline, uncertainty["baseline_bsm_margin_usd"])
+    hybrid_interval = empirical_interval(hybrid, uncertainty["hybrid_ml_bsm_margin_usd"])
+    return {
+        "baseline_bsm_price": baseline,
+        "hybrid_ml_bsm_price": hybrid,
+        "current_volatility": current_volatility,
+        "predicted_volatility": predicted_volatility,
+        "price_difference": hybrid - baseline,
+        "price_difference_pct": (hybrid / baseline - 1.0) * 100.0 if baseline else 0.0,
+        "baseline_error_margin": float(uncertainty["baseline_bsm_margin_usd"]),
+        "hybrid_error_margin": float(uncertainty["hybrid_ml_bsm_margin_usd"]),
+        "baseline_interval": [float(baseline_interval[0]), float(baseline_interval[1])],
+        "hybrid_interval": [float(hybrid_interval[0]), float(hybrid_interval[1])],
+    }
+
+
+def evaluate_model_support(
+    feature_row: pd.DataFrame,
+    support: dict,
+    overrides: dict[str, float] | None = None,
+) -> dict:
+    """Compare one quote row with train+validation min/max support."""
+    row = feature_row.iloc[0]
+    overrides = overrides or {}
+    breaches = []
+    for name, bounds in support["features"].items():
+        if name in overrides:
+            value = float(overrides[name])
+        elif name in row.index and pd.notna(row[name]):
+            value = float(row[name])
+        else:
+            continue
+        if value < bounds["minimum"] or value > bounds["maximum"]:
+            breaches.append(
+                {
+                    "feature": name,
+                    "value": value,
+                    "minimum": float(bounds["minimum"]),
+                    "maximum": float(bounds["maximum"]),
+                }
+            )
+    return {
+        "status": "out_of_distribution" if breaches else "within_development_range",
+        "breach_count": len(breaches),
+        "checked_count": len(support["features"]),
+        "breaches": breaches,
+        "support_scope": support["scope"],
+        "model_training_cutoff": support["model_training_cutoff"],
+    }
+
+
 def read_refresh_status(path: Path) -> dict:
     if not path.exists():
         return {"status": "never_run"}

@@ -21,6 +21,15 @@ ENV_PATH = PROJECT_ROOT / ".env"
 ALPHA_VANTAGE_URL = "https://www.alphavantage.co/query"
 
 
+def unavailable(message: str) -> None:
+    """Skip conditional live checks under pytest, but fail the manual checker."""
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        import pytest
+
+        pytest.skip(message)
+    raise RuntimeError(message)
+
+
 def configure_certificates() -> None:
     candidates = [
         Path(sys.base_prefix) / "Lib" / "site-packages" / "certifi" / "cacert.pem",
@@ -75,7 +84,7 @@ def load_env(path: Path = ENV_PATH) -> None:
 def fetch_fred_series(series_id: str, start: str, end: str) -> pd.DataFrame:
     api_key = os.getenv("FRED_API_KEY")
     if not api_key:
-        raise RuntimeError("FRED_API_KEY is missing. Add it to the .env file first.")
+        unavailable("FRED_API_KEY is missing; live FRED integration was not tested.")
 
     url = "https://api.stlouisfed.org/fred/series/observations"
     try:
@@ -129,7 +138,7 @@ def test_efinance_connection() -> None:
             time.sleep(delay)
     if data.empty:
         detail = f": {last_error}" if last_error else ""
-        raise RuntimeError(f"efinance returned no JPM daily data{detail}")
+        unavailable(f"efinance returned no JPM daily data{detail}")
     print("efinance OK.")
     print(f"Received {len(data)} daily JPM rows.")
     print(data.head())
@@ -139,7 +148,7 @@ def test_alpha_vantage_dividends_connection() -> None:
     print("\nTesting Alpha Vantage dividend connection for JPM...")
     api_key = os.getenv("ALPHA_VANTAGE_API_KEY")
     if not api_key:
-        raise RuntimeError("ALPHA_VANTAGE_API_KEY is missing. Add it to .env first.")
+        unavailable("ALPHA_VANTAGE_API_KEY is missing; live dividend integration was not tested.")
     response = requests.get(
         ALPHA_VANTAGE_URL,
         params={"function": "DIVIDENDS", "symbol": "JPM", "apikey": api_key},
